@@ -4,9 +4,10 @@ The crate
 `uncalibrated-sextant` targets `x86_64-unknown-uefi` and depends on
 the `uefi` crate, pinned to an exact version in `Cargo.toml` with its
 panic-handler, alloc and global-allocator features enabled. The build
-runs entirely inside a `rust:1.88-slim`
-Docker image orchestrated by `scripts/build.sh` and a minimal
-`Makefile`; the compiled `.efi` binary lands in a named Docker volume
+runs entirely inside a `rust:<channel>-slim` Docker image, where
+`<channel>` is the toolchain `rust-toolchain.toml` pins and
+`scripts/rust-docker.sh` reads out of it, orchestrated by
+`scripts/build.sh` and a minimal `Makefile`; the compiled `.efi` binary lands in a named Docker volume
 (`uncalibrated-sextant-target`). The entry point initialises the UEFI
 helpers, writes a startup banner and the available GOP modes to
 serial, constructs the GOP renderer (see below), and hands off to the
@@ -350,8 +351,12 @@ The remaining components still to be built:
 
 Style enforcement is declared in `.pre-commit-config.yaml` and
 executed by `scripts/check-rust.sh`, which reuses the Docker
-build image (`uncalibrated-sextant-build:1.88.0`) so Rust checks
-never require a host toolchain.
+build image so Rust checks never require a host toolchain. The image
+tag carries the pinned toolchain version
+(`uncalibrated-sextant-build:<channel>`) so that a bump to
+`rust-toolchain.toml` moves the tag and rebuilds the image, rather
+than leaving a stale image whose toolchain rustup then re-downloads
+inside every container.
 
 The GitHub Actions workflows, all on self-hosted runners:
 

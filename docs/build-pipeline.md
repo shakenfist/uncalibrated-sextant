@@ -25,6 +25,36 @@ in that script, beside the code they constrain.
 
 ## The toolchain and the crate pin
 
+`rust-toolchain.toml` is the only place the toolchain version is
+written. The Dockerfile takes it as a `RUST_VERSION` build argument
+with no default, and `scripts/rust-docker.sh` reads the `channel` line
+out of that file to form both the build argument and the image tag.
+Three things depend on that arrangement, and each of them was broken
+when the version was written in the Dockerfile and the script as well:
+
+- **The image has to carry the toolchain it will be asked for.** rustup
+  honours `rust-toolchain.toml` on every `cargo` invocation. Anything
+  it names that the image does not have -- a different channel, or a
+  missing component or target -- is downloaded at that point, into the
+  container's own writable layer, which `docker run --rm` discards.
+  With an image built from a different channel than the pin, every
+  `cargo` command re-downloaded the whole toolchain: two of them per
+  `scripts/check-rust.sh` run, one per build.
+- **The image tag has to move when the pin does.** `ensure_image`
+  builds only when the tag is missing, so a tag with a stale version
+  in it is never rebuilt. Putting the real version in the tag is what
+  turns a Renovate bump into a rebuild.
+- **The failure mode was invisible.** Because rustup silently repaired
+  the mismatch at run time, nothing failed; the cost showed up only as
+  slow commands and a few hundred megabytes of traffic each time. That
+  is the argument for one pin rather than three agreeing copies, and
+  for a build argument with no default: a `docker build` that is not
+  told the version fails on an empty image name instead of guessing.
+
+The toolchain is also what the `msrv` in `clippy.toml` is *not*. That
+value states the oldest Rust the crate's source is allowed to require,
+and it is deliberately older than the pinned channel.
+
 The `uefi` dependency is pinned with `=`, not a caret. The crate
 releases often and its API surface is the firmware's entire runtime, so
 an unannounced minor bump moves everything at once; bumps are taken

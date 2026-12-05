@@ -10,15 +10,17 @@
 # `#[cfg(not(test))]`.
 set -euo pipefail
 
-IMAGE_TAG="uncalibrated-sextant-build:1.88.0"
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# The image tag, the build argument that carries the toolchain pin and
+# the uid and named-volume mechanics all live there, so this script
+# cannot drift from build.sh and check-rust.sh the way its own copy of
+# them did -- that copy named a toolchain version rust-toolchain.toml
+# had already moved past, and ran cargo as root, leaving a root-owned
+# target volume for the next host-user build to trip over.
+# shellcheck source=scripts/rust-docker.sh
+source "$REPO_ROOT/scripts/rust-docker.sh"
 
-# Build the image if it doesn't exist. Cheap to re-run.
-docker build -t "$IMAGE_TAG" "$REPO_ROOT"
+ensure_image
+rust_docker_prepare
 
-docker run --rm \
-    -v "$REPO_ROOT":/work \
-    -v uncalibrated-sextant-target:/work/target \
-    -w /work \
-    "$IMAGE_TAG" \
-    cargo test --target x86_64-unknown-linux-gnu "$@"
+run_in_docker cargo test --target x86_64-unknown-linux-gnu "$@"

@@ -35,11 +35,13 @@ wedged into existing scenes. When a new test arrives:
   absent metaphor can't earn screen time. `?` means worth filling
   in but not obvious yet.
 - **Status** — `—` for unimplemented; otherwise a link to the plan
-  that did the work, optionally prefixed with `binary:` when the
-  binary side exists but Ryll does not yet drive it as a real
-  assertion. The first-playable milestone laid down a few
-  binary-side capabilities that future Ryll plans will turn into
-  real tests; those rows carry a `binary:` link.
+  that did the work, or, once that plan has been retired, to the
+  documentation describing the behaviour now. Either is optionally
+  prefixed with `binary:` when the binary side exists but Ryll does
+  not yet drive it as a real assertion. The first-playable milestone
+  laid down several binary-side capabilities that future Ryll plans
+  will turn into real tests; its plan is retired, so those rows point
+  at `docs/`, and the plans index links the plan's frozen text.
 
 Not every row needs to land on screen. Some operations belong to
 the test harness only — Ryll asserts them, the player never sees
@@ -65,7 +67,7 @@ or absent, leave it as a silent assertion.
 
 | Operation | Mode | Metaphorical role | Status |
 |-----------|------|-------------------|--------|
-| Mode set: 640x480, 800x600, 1024x768, etc. | set | Tuning the lens / adjusting perception | binary: [renderer](plans/PLAN-first-playable-phase-04-renderer.md) |
+| Mode set: 640x480, 800x600, 1024x768, etc. | set | Tuning the lens / adjusting perception | binary: [display modes](scenes.md#display-mode-keystrokes) |
 | Mode walk across all offered modes | both | The instrument testing what it can perceive | binary: [display-mode-keystrokes](plans/PLAN-display-mode-keystrokes.md) |
 | Bit-depth changes (8 / 16 / 32) | set | Colour vision dimming and brightening | — |
 | Image compression negotiated (LZ / GLZ / quic) | set | How frankly the instrument transmits what it sees | — |
@@ -82,19 +84,19 @@ or absent, leave it as a silent assertion.
 
 | Operation | Mode | Metaphorical role | Status |
 |-----------|------|-------------------|--------|
-| Cursor shape change (app-driven) | set | The operator's tool changing — their intent shifting | binary: [boot sequence](plans/PLAN-first-playable-phase-05-boot-sequence.md) |
+| Cursor shape change (app-driven) | set | The operator's tool changing — their intent shifting | binary: [cursor glitch](scenes.md#the-scene-state-machine) |
 | Cursor hot-spot accuracy | play | How precisely the operator can indicate | — |
-| Cursor hide / show | set | The operator approaching / stepping back | binary: [boot sequence](plans/PLAN-first-playable-phase-05-boot-sequence.md) |
-| Custom application cursor (game-defined) | set | The operator pointing at something specific | binary: [boot sequence](plans/PLAN-first-playable-phase-05-boot-sequence.md) |
+| Cursor hide / show | set | The operator approaching / stepping back | binary: [cursor blink](scenes.md#the-scene-state-machine) |
+| Custom application cursor (game-defined) | set | The operator pointing at something specific | binary: [cursor glyphs](scenes.md#the-scene-state-machine) |
 | Cursor over hotspot zone (e.g. door, object) | play | Recognition — *I see what you're looking at* | — |
-| Animated cursor frames | set | Liveness / impatience | binary: [boot sequence](plans/PLAN-first-playable-phase-05-boot-sequence.md) |
+| Animated cursor frames | set | Liveness / impatience | binary: [cursor blink](scenes.md#the-scene-state-machine) |
 | Cursor at edge / off-screen behaviour | set | The operator's attention drifting away | — |
 
 ## Inputs — keyboard
 
 | Operation | Mode | Metaphorical role | Status |
 |-----------|------|-------------------|--------|
-| Single key press / release | play | Spoken commands; smallest possible utterance | binary: [boot sequence](plans/PLAN-first-playable-phase-05-boot-sequence.md) |
+| Single key press / release | play | Spoken commands; smallest possible utterance | binary: [boot sequence](scenes.md#the-scene-state-machine) |
 | Modifier keys (Shift / Ctrl / Alt) | play | Tone, emphasis, register | — |
 | Function keys / arrows / page navigation | play | Ritual gestures — non-verbal commands | — |
 | Key repeat under hold | play | Insistence / impatience | — |
@@ -242,8 +244,10 @@ Suggested template, in the spirit of the table format:
 ```
 
 Set the status to `—` when adding the row. Update it to a plan
-link (`[phase N](plans/PLAN-...md)`, or `binary: [phase N](...)`
-if only one side is built) once a plan covers the work.
+link (`[short label](plans/PLAN-...md)`, or
+`binary: [short label](...)` if only one side is built) once a plan
+covers the work, and re-point it at the documentation if that plan
+is later retired.
 
 If a new test does not fit any existing table, add a new section
 heading and start a one-row table. Section ordering is loose —

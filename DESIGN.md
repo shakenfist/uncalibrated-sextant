@@ -208,6 +208,25 @@ outside world via USB"), dressed as fiction.
 enclosed-vault setting, deadpan corporate dystopia humour — without
 lifting names, characters, or assets.
 
+**Settled choices: phosphor green, 8x16 spleen, fixed cells.** The
+palette is green rather than amber. Both are period-honest — green is
+P1 / VT100, amber is the IBM 5151 and Wyse end — but green is the
+broader cultural fit for the Fallout lean above, and the renderer
+dims it from full-bright toward an aged-CRT green rather than running
+it at maximum. Amber remains one palette constant away if a later
+scene wants a second terminal with a different character.
+
+The font is spleen 8x16, used under BSD-2-Clause. The obvious
+alternative, the Linux kernel's console fonts, is **not** available:
+they are GPL, and this crate is Apache-2.0, so a GPL glyph table
+cannot be vendored into it. Any future font has to clear the same
+bar, which rules out most of what a search turns up.
+
+Cells are fixed-width, permanently. A proportional or variable-width
+face would break the dot-leader column layout the telemetry lines are
+built on, and a monospace grid *is* the aesthetic rather than a
+limitation being tolerated.
+
 ### Voice: unreliable narration leaks
 
 Most of the time the machine reports dryly: telemetry lines, OK /
@@ -431,7 +450,17 @@ explicitly tracked later-milestone work. The point is to ship a
 visible, on-brand glitch effect without the overlay being a
 gating dependency — not to drop the overlay forever.
 
+That milestone shipped with the cursor glitch and without the
+overlay: the stretch goal did not land, and the overlay, the tear and
+the halo are all still unbuilt.
+
 ## First milestone scope
+
+**This milestone has shipped.** What follows is the scope as it was
+set, kept because it records what was deliberately left out and why;
+it is not a description of the harness today. For that, read
+[ARCHITECTURE.md](https://github.com/shakenfist/uncalibrated-sextant/blob/develop/ARCHITECTURE.md)
+and the plans index.
 
 We bootstrap this project via a local `make qemu` Makefile target,
 modelled on [ryll's](../ryll/Makefile). No OpenStack deploy, no
@@ -485,12 +514,19 @@ channel. To be expanded — or replaced — once we commit to a setting.
 
 - **True name** — keep `uncalibrated-sextant` as codename until the
   content tells us what it should be called
-- **Art direction** — true 8-bit palette? EGA 16-colour? VGA 256?
-  Pixel size? Tile size? Target virtual resolution (likely
-  letterboxed inside whatever GOP gives us)
+- **Art direction** — the text layer is settled (phosphor green,
+  spleen 8x16 in fixed cells, inset by an overscan margin inside
+  whatever mode GOP gives us; see *Aesthetic direction*). What is
+  still open is everything beyond text: whether later scenes get
+  sprite or tile art at all, and if so at what palette depth and
+  tile size.
 - **Audio strategy** — PC speaker via UEFI is trivial but limited;
   AC97/HDA via SPICE needs a driver in the UEFI binary. How much
-  audio coverage do we actually want?
+  audio coverage do we actually want? Nothing plays today, and the
+  boot transcript's `AUDIO DAC` line reports `FAILED` for that
+  reason rather than as a simulated fault — the fiction carries it
+  either way, so there is no pressure to answer this before a scene
+  needs sound.
 - **USB redirection mechanic** — what does "insert the data crystal"
   look like in practice? UEFI USB stack support is non-trivial
 - **First scene vs whole game** — build one complete scene that

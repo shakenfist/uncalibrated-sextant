@@ -8,8 +8,9 @@ document, read [DESIGN.md](https://github.com/shakenfist/uncalibrated-sextant/bl
 sections), [docs/spice-test-inventory.md](../spice-test-inventory.md)
 (especially the Clipboard section and the transport note
 immediately after it), and the prior master plan
-[PLAN-first-playable.md](PLAN-first-playable.md) for tone,
-phase structure, and execution conventions.
+[`PLAN-first-playable.md`](https://github.com/shakenfist/uncalibrated-sextant/blob/e78b97c5d064736b423f920209968044582831bf/docs/plans/PLAN-first-playable.md)
+(retired; the plans index links its text) for tone, phase
+structure, and execution conventions.
 
 The locked-bootloader scene is the first content beat that
 turns the existing first-playable scaffold into a real
@@ -374,8 +375,9 @@ visibility for CI recordings). Then:
 
 ## Agent guidance
 
-Follow the master `PLAN-first-playable.md` *Agent guidance*
-verbatim. Phase-specific emphases:
+Follow the master
+[`PLAN-first-playable.md`](https://github.com/shakenfist/uncalibrated-sextant/blob/e78b97c5d064736b423f920209968044582831bf/docs/plans/PLAN-first-playable.md)
+*Agent guidance* verbatim. Phase-specific emphases:
 
 - **Scope discipline.** This milestone is one scene plus one
   piece of testing infrastructure. Resist any temptation to

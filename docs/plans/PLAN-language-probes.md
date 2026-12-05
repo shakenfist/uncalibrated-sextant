@@ -28,8 +28,9 @@ sequence* sections of [DESIGN.md](https://github.com/shakenfist/uncalibrated-sex
 4 / Phase 5 paragraphs of [ARCHITECTURE.md](https://github.com/shakenfist/uncalibrated-sextant/blob/develop/ARCHITECTURE.md)
 (in particular how `Renderer::draw_logo` tiles a packed
 1-bit-per-pixel bitmap as a grid of 8×16 cells), and the
-master plan [PLAN-first-playable.md](PLAN-first-playable.md)
-for tone and execution conventions. Skim
+master plan
+[`PLAN-first-playable.md`](https://github.com/shakenfist/uncalibrated-sextant/blob/e78b97c5d064736b423f920209968044582831bf/docs/plans/PLAN-first-playable.md) (retired; the
+plans index links its text) for tone and execution conventions. Skim
 [scripts/vendor-logo.py](https://github.com/shakenfist/uncalibrated-sextant/blob/develop/scripts/vendor-logo.py) — the
 language-probe vendor script is structurally a sibling.
 

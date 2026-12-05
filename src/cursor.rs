@@ -43,9 +43,20 @@ const BROKEN_GLYPHS: [[u8; 16]; 4] = [
 ];
 
 /// Blink half-period in milliseconds (500 ms on, 500 ms off).
+///
+/// Both this and `GLITCH_EVERY_N` were tuned by eye against the
+/// running scene rather than derived: 1 Hz is the classic CRT
+/// terminal cadence and anything nearer 1.5 Hz reads as twitchy.
+/// Change them from a screen, not from a diff.
 const BLINK_HALF_MS: u64 = 500;
 
 /// Number of blink-on transitions between glitch substitutions.
+///
+/// One in six is deliberately low. The glitch has to be noticeable
+/// within the few seconds an operator spends on the awaiting screen
+/// without becoming the thing they are looking at; at a higher rate
+/// the degraded character ROM stops reading as a fault and starts
+/// reading as the design.
 const GLITCH_EVERY_N: u32 = 6;
 
 /// Whether the cursor is currently in the lit or dark half of a blink.

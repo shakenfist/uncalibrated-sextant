@@ -828,8 +828,9 @@ same docs commit.
 ## Agent guidance
 
 Follow the master `PLAN-locked-bootloader.md` *Agent
-guidance* and the inherited `PLAN-first-playable.md`
-guidance. Phase 2-specific emphases:
+guidance* and the inherited
+[`PLAN-first-playable.md`](https://github.com/shakenfist/uncalibrated-sextant/blob/e78b97c5d064736b423f920209968044582831bf/docs/plans/PLAN-first-playable.md)
+guidance (that plan is retired). Phase 2-specific emphases:
 
 - **One scene, one module.** All bootloader-specific logic
   lives in `src/bootloader.rs`. `scene.rs` only knows how to

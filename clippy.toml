@@ -1,2 +1,15 @@
 msrv = "1.88"
 allow-unwrap-in-tests = true
+
+# The function-length threshold, measured on 2026-12-06 with
+# `cargo clippy --bins` over the single binary target: of the 20
+# functions longer than 20 lines, 15 are over 25, 11 over 30, 3 over 50
+# and 1 over 100. Nothing at all sits between 53 and 98 lines, so 75 is
+# inside that empty band. The two functions above it -- serial::drain
+# at 101 lines and Bootloader::run_blob_and_paste at 99 -- each carry
+# an #[expect] whose reason says why it is long, which is an inventory
+# a reviewer reads in one sitting, and the longest function below it
+# has 23 lines of headroom before it trips. clippy's default of 100
+# would have exempted only one of the two and left the other a single
+# line short of the limit. See docs/size-discipline.md.
+too-many-lines-threshold = 75

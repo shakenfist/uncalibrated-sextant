@@ -1,17 +1,21 @@
 # Size discipline
 
-A source file that is too long rarely got there in one pull request.
-It grows a few dozen lines at a time, each landing reviewed on its own
-merits, and none of them is the one that made it large -- so a reviewer
-scoped to a diff cannot see the sum, and "this file was already huge"
-is not a finding against the branch in front of them. The source size
-ratchet closes that gap by making growth a decision somebody writes
-down instead of a drift nobody sees.
+Two checks in this repository measure growth rather than any single
+change: a ratchet on source file length, and clippy's
+`too_many_lines` on function length. Both exist because of the same
+blind spot. A file or a function that is too long rarely got there in
+one pull request. It grows a few dozen lines at a time, each landing
+reviewed on its own merits, and none of them is the one that made it
+large -- so a reviewer scoped to a diff cannot see the sum, and "this
+was already huge" is not a finding against the branch in front of
+them.
 
-It is inherited from shakenfist/development, which measures it across
-the fleet as the
+Both are inherited from shakenfist/development, which measures them
+across the fleet as the
 [source-size-ratchet](https://github.com/shakenfist/development/blob/main/docs/audits/source-size-ratchet.md)
-consistency criterion.
+and
+[rust-function-length-lint](https://github.com/shakenfist/development/blob/main/docs/audits/rust-function-length-lint.md)
+consistency criteria.
 
 ## The source file ratchet
 
@@ -40,7 +44,7 @@ The baseline here is currently empty: the longest source file is
 threshold. That is the point at which the ratchet costs nothing and is
 worth adopting, rather than after a file has already grown past it.
 
-## When a file does cross the line
+### When a file does cross the line
 
 Raise or add its entry in `tools/source-size-baseline` by hand, in the
 same pull request, and say in the description why the file should grow
@@ -55,11 +59,82 @@ Shrinking a file by deleting its comments is not one of the honest
 fixes. The baseline exists so that a long file's length is visible
 without anyone having to delete rationale to get under a line.
 
-## What the ratchet does not do
+## The function length lint
 
-It does not judge whether the code is well shaped, and it does not ask
-anyone to split a baselined file. The policy half of that argument --
+`too_many_lines = "warn"` sits in `[lints.clippy]` in `Cargo.toml`,
+and `clippy.toml` sets `too-many-lines-threshold = 75`.
+`scripts/check-rust.sh` passes `-D warnings`, so the warning fails the
+gate; `warn` rather than `deny` in the manifest keeps a refactor from
+being blocked mid-edit, which is the same arrangement `unwrap_used`
+uses.
+
+### Where 75 came from
+
+Measured on 2026-12-06 with `cargo clippy --bins` over the single
+binary target, counting lines the way clippy does:
+
+| Longer than | Functions |
+|-------------|-----------|
+| 20 lines | 20 |
+| 25 lines | 15 |
+| 30 lines | 11 |
+| 40 lines | 9 |
+| 50 lines | 3 |
+| 75 lines | 2 |
+| 100 lines | 1 |
+
+The distribution has a wide gap: nothing at all sits between 53 and 98
+lines. 75 is inside that gap, which makes it a stable choice in both
+directions. Two functions are above it, so the exemption inventory is
+something a reviewer reads in one sitting, and the longest function
+below it has 23 lines of headroom before it trips -- enough that
+ordinary work on it does not keep hitting the lint.
+
+Clippy's own default of 100 would have exempted only one of the two
+and left the other, at 99 lines, a single line short of the limit.
+A lint that is about to fire on the next edit to an unannotated
+function is worse than one with a stated exemption.
+
+The number is this repository's to choose, and re-choosing it means
+re-measuring. The comment beside it in `clippy.toml` records what it
+was chosen against so that the next person to change it can see.
+
+### Exemptions are `#[expect]`, never `#[allow]`
+
+An exemption is written as:
+
+```rust
+#[expect(clippy::too_many_lines, reason = "...")]
+```
+
+`#[expect]` is checked by the compiler. Once the function is shortened
+back under the threshold the attribute is unfulfilled and rustc warns,
+so the exemption is removed when it stops being true. An `#[allow]`
+stays for ever and goes stale silently, and a stale exemption is a
+licence for the function to grow back.
+
+The reason says why *this* function is long and what splitting it
+would cost. It never restates the lint. The two in the tree are:
+
+| Function | Lines | Why |
+|----------|-------|-----|
+| `serial::drain` | 101 | One match arm per `Event` variant, each a single `writeln!` whose field order is the serial wire format Ryll parses. Per-variant helpers would scatter one format across eight functions and hand each the serial handle that `with_serial` opens exactly once. |
+| `Bootloader::run_blob_and_paste` | 99 | Sequential screen layout followed by the paste loop that reads it. The row numbers computed at the top are used throughout and both loop branches re-render the same rows, so a split would thread the layout and the attempt counter through helpers that can only run in this order. |
+
+Note that the exemption reasons themselves lengthen the files they sit
+in, which is the one place the two checks pull against each other: an
+adopter taking both at once should expect to raise baseline entries
+for the prose. Here the two files are far enough under 1,500 lines
+that nothing needed raising.
+
+## What neither check does
+
+Neither judges whether the code is well shaped. The ratchet does not
+ask anyone to split a baselined file, and the lint does not ask anyone
+to split an exempted function; the policy half of that argument --
 what a reviewer should ask of a long file, and why splitting at a line
 number rather than a seam is worse than not splitting at all -- is
 shakenfist/development's
 [source-file-size shared block](https://github.com/shakenfist/development/blob/main/templates/shared-blocks/source-file-size.md).
+These two checks only make growth a decision somebody writes down
+instead of a drift nobody sees.

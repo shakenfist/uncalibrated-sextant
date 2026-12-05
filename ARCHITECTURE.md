@@ -375,6 +375,12 @@ The GitHub Actions workflows, all on self-hosted runners:
   the firmware for its real target or boots it, so the QEMU oracles
   (`make digest-payload-smoke`, `scripts/test.sh`) run only on a
   developer's machine.
+- `supply-chain.yml` runs `cargo-deny` over the dependency graph
+  against the policy in `deny.toml` -- advisories, yanked crates,
+  licence compatibility and crate provenance. On pull requests that
+  touch `Cargo.toml`, `Cargo.lock` or `deny.toml`, and on a weekly
+  cron, which is the half that catches an advisory published against
+  a tree that did not change.
 - `secret-scan.yml` runs gitleaks over the branch's whole history, on
   pull requests and on pushes to `develop`, with no path filter.
 - `codeql-analysis.yml` scans the Python scripts and the workflow

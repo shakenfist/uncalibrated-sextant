@@ -163,6 +163,15 @@ changes.** It is committed at `docs/images/boot-sequence.png` and
 (`pre-commit install`) before your first commit: style enforcement
 through `scripts/check-rust.sh` is the gate for all contributions.
 
+**A new dependency has to get past `deny.toml`.** `cargo-deny` gates
+the graph in CI: a licence outside the allowlist, a git source other
+than `visual-digest-rust`, a yanked crate or an open RustSec advisory
+fails `supply-chain.yml`. None of that is visible from `Cargo.toml`,
+and the licence list is deliberately tight -- adding a crate under a
+copyleft licence is meant to need a human decision recorded in that
+file, not an entry appended to make CI pass. See
+[docs/build-pipeline.md](docs/build-pipeline.md).
+
 **Two size checks measure growth, and both want a deliberate edit
 rather than a workaround.** A function over 75 lines fails clippy's
 `too_many_lines`; exempt it with `#[expect(clippy::too_many_lines,

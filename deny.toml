@@ -1,0 +1,108 @@
+# cargo-deny policy for uncalibrated-sextant.
+#
+# What this polices is the cargo dependency graph: security advisories,
+# yanked crates, licence compatibility, and where each crate came
+# from. It runs from .github/workflows/supply-chain.yml -- on pull
+# requests that touch the graph, and on a weekly cron to catch
+# advisory drift against develop in the gaps between them.
+#
+# It does not police the vendored fonts, and must not be read as
+# though it does. spleen (BSD-2-Clause) and GNU Unifont (SIL OFL 1.1)
+# reach the firmware as generated Rust source -- src/logo.rs and
+# src/probes.rs, from scripts/vendor-logo.py and
+# scripts/vendor-language-probes.py -- rather than as crates, so
+# cargo-deny never sees them, and neither licence appears in the
+# allowlist below. Their terms are in LICENSES/, and DESIGN.md's
+# "Aesthetic direction" records why the kernel's GPL console fonts
+# were ruled out. Listing them here would read as enforcement of a
+# decision that nothing enforces.
+
+[graph]
+# One target, where the fleet's other crates list three host triples:
+# this crate is firmware and builds for exactly one thing. A crate
+# that enters the lockfile only for a host platform is outside the
+# graph, and so are its advisories and its licence.
+targets = [{ triple = "x86_64-unknown-uefi" }]
+
+[advisories]
+version = 2
+yanked = "deny"
+# Fail on unmaintained and unsound advisories for direct dependencies
+# only. That is cargo-deny 0.22's default; it is written out so that
+# anything added to `ignore` below does not rest on a default the
+# floating cargo-deny-action could change under it. Widening either
+# scope means re-reading the list.
+unmaintained = "workspace"
+unsound = "workspace"
+# Empty, and worth keeping that way. An entry needs three things: the
+# advisory URL, why the exposure is acceptable for firmware that reads
+# framebuffer geometry, SPICE input and host-supplied payloads from
+# outside itself, and what would retire it. Add only an advisory
+# cargo-deny actually reports -- an ignore for one outside the scopes
+# above suppresses nothing and shows up as an advisory-not-detected
+# warning instead.
+ignore = []
+
+[licenses]
+version = 2
+# The crate is Apache-2.0, and licence compatibility here is already
+# load-bearing rather than theoretical: DESIGN.md records that the
+# kernel's console fonts were ruled out for being GPL. The graph is
+# small enough to list exactly, and everything in it is permissive. A
+# copyleft licence arriving through a dependency should be a decision
+# somebody makes, which is what the gaps in this list buy.
+allow = [
+    "Apache-2.0",
+    "MIT",
+    # unicode-ident declares "(MIT OR Apache-2.0) AND Unicode-3.0":
+    # the Unicode term covers its character tables and is an AND, so
+    # it has to be allowed in its own right rather than satisfied by
+    # the MIT on the other side of the OR.
+    "Unicode-3.0",
+]
+confidence-threshold = 0.93
+
+# ucs2 is MPL-2.0, and reaches the firmware through uefi, which uses
+# it to convert Rust strings to the UCS-2 that UEFI interfaces take.
+# It is allowed for that crate rather than by adding MPL-2.0 to the
+# list above, because the reasoning is about this dependency and does
+# not generalise: MPL-2.0's copyleft is per file and its section 3.3
+# permits distributing a Larger Work under other terms, nothing here
+# modifies ucs2, and its source is published on crates.io -- so
+# linking it into the Apache-2.0 image neither relicenses the image
+# nor leaves a source-availability obligation unmet. A second MPL-2.0
+# dependency should have to be read the same way instead of inheriting
+# this one's answer.
+exceptions = [
+    { allow = ["MPL-2.0"], crate = "ucs2" },
+]
+
+[bans]
+# syn 2 and syn 3 are both in the graph, pulled in by different
+# proc-macro crates, and neither reaches the firmware image: they run
+# on the host at build time. A duplicate is worth seeing and is not
+# worth failing a pull request over, which is what warn says.
+multiple-versions = "warn"
+highlight = "all"
+# allow, not deny, and the reason is the git dependency. A git source
+# carries no version requirement, so shakenfist-visual-digest's
+# VersionReq is `*` and cargo-deny reports it as a wildcard; `deny`
+# fails on it (measured, cargo-deny 0.22.3). The pin is a rev, which
+# is tighter than any version requirement could be, so the finding is
+# noise -- but the cost of allowing it is real and worth writing down:
+# a literal `foo = "*"` on a crates.io dependency would pass here too.
+# What covers that is `[sources]` below, which allows exactly one git
+# origin, and review of Cargo.toml.
+wildcards = "allow"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+# shakenfist-visual-digest is pinned by rev in Cargo.toml: it holds
+# the visual-digest wire format, which is shared with ryll and so
+# cannot live here. This entry is most of what this file buys. A git
+# dependency bypasses crates.io's publication record entirely, and
+# naming the one that is meant to be here is what makes a second one
+# an error rather than something that arrives unremarked.
+allow-git = ["https://github.com/shakenfist/visual-digest-rust"]

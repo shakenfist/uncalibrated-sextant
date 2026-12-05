@@ -163,6 +163,15 @@ changes.** It is committed at `docs/images/boot-sequence.png` and
 (`pre-commit install`) before your first commit: style enforcement
 through `scripts/check-rust.sh` is the gate for all contributions.
 
+**The source size ratchet wants a deliberate edit, not a workaround.**
+A source file over 1,500 lines must have an entry in
+`tools/source-size-baseline`, raised by hand in the pull request that
+grows it, with the reason in the description.
+`tools/source-size-ratchet.py` is a byte-for-byte copy from
+shakenfist/development and must not be edited here -- changes go to
+the template and are re-synced. See
+[docs/size-discipline.md](docs/size-discipline.md).
+
 ## Design principles to respect
 
 These are easy to violate by accident. Re-read them before suggesting

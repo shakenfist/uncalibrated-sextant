@@ -7,6 +7,14 @@ license = "Apache-2.0"
 publish = false
 
 [dependencies]
+# Pinned exactly rather than with a caret: this crate is the firmware's
+# whole runtime API, it releases often, and an unannounced minor bump
+# would move all of it at once. Renovate opens the bumps one at a time
+# so each is reviewed on its own. `global_allocator` is not decoration
+# alongside `alloc`: `alloc` brings only the heap-aware API surface,
+# and it is `global_allocator` that installs an allocator backed by
+# UEFI boot services, so dropping it leaves `Box`, `Vec` and `String`
+# compiling and then failing at run time. See docs/build-pipeline.md.
 uefi = { version = "=0.41.0", features = ["panic_handler", "alloc", "global_allocator"] }
 qrcodegen-no-heap = "1.8.1"
 crc = { version = "3", default-features = false }

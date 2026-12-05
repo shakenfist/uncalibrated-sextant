@@ -3,7 +3,8 @@
 // Entry point: emit a startup banner to serial so the release-verify
 // headless check can confirm reach-of-main, then hand off to the scene
 // state machine which owns the rest of the run (and ends with ACPI
-// shutdown). See DESIGN.md and docs/plans/PLAN-first-playable.md.
+// shutdown). See DESIGN.md for what the scene is for, and
+// docs/build-pipeline.md for why serial is the banner's channel.
 
 #![cfg_attr(not(test), no_main)]
 #![cfg_attr(not(test), no_std)]

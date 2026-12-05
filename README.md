@@ -78,6 +78,7 @@ toolchain is required.
 - [docs/visual-digest-format.md](https://github.com/shakenfist/uncalibrated-sextant/blob/develop/docs/visual-digest-format.md) - The QR visual-digest wire format
 - [docs/spice-test-inventory.md](https://github.com/shakenfist/uncalibrated-sextant/blob/develop/docs/spice-test-inventory.md) - Which SPICE behaviours are exercised where
 - [docs/size-discipline.md](https://github.com/shakenfist/uncalibrated-sextant/blob/develop/docs/size-discipline.md) - The file-size ratchet and the function-length lint
+- [docs/build-pipeline.md](https://github.com/shakenfist/uncalibrated-sextant/blob/develop/docs/build-pipeline.md) - Why the build, launch and packaging path is shaped as it is
 - [docs/plans/](https://github.com/shakenfist/uncalibrated-sextant/blob/develop/docs/plans/index.md) - The planning documents behind each milestone
 - [DESIGN.md](https://github.com/shakenfist/uncalibrated-sextant/blob/develop/DESIGN.md) - Channel mapping, test architecture, and aesthetic direction
 - [ARCHITECTURE.md](https://github.com/shakenfist/uncalibrated-sextant/blob/develop/ARCHITECTURE.md) - Modules, scenes, serial message types, and build tooling

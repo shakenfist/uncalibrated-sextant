@@ -2,16 +2,23 @@
 
 The crate
 `uncalibrated-sextant` targets `x86_64-unknown-uefi` and depends on
-`uefi = "=0.37.0"` (panic handler, alloc, and global allocator
-features enabled). The build runs entirely inside a `rust:1.88-slim`
+the `uefi` crate, pinned to an exact version in `Cargo.toml` with its
+panic-handler, alloc and global-allocator features enabled. The build
+runs entirely inside a `rust:1.88-slim`
 Docker image orchestrated by `scripts/build.sh` and a minimal
 `Makefile`; the compiled `.efi` binary lands in a named Docker volume
 (`uncalibrated-sextant-target`). The entry point initialises the UEFI
-helpers, constructs the GOP renderer (see below), runs the current
-test scaffold, blocks on a keypress via `uefi::boot::wait_for_event`,
-then calls `uefi::runtime::reset` with `ResetType::SHUTDOWN` so QEMU
-receives an ACPI shutdown signal and exits cleanly without operator
-intervention.
+helpers, writes a startup banner and the available GOP modes to
+serial, constructs the GOP renderer (see below), and hands off to the
+scene state machine, which owns every keypress from there on and ends
+the run by calling `uefi::runtime::reset` with `ResetType::SHUTDOWN`
+so QEMU receives an ACPI shutdown signal and exits cleanly without
+operator intervention.
+
+Why that pipeline is shaped the way it is -- the Docker-only build,
+the exact crate pin, the plain-FAT ESP image, unconditional KVM, and
+the serial and screenshot paths -- is in
+[docs/build-pipeline.md](docs/build-pipeline.md).
 
 There is a host-native launch path beside the Docker build. `scripts/mkesp.sh` runs a
 disposable Alpine container (no Dockerfile; `apk add mtools dosfstools`
@@ -32,6 +39,9 @@ to switch to 1024x768 on construction (falling back to the current
 mode if unavailable), and clears the screen to solid black. Every
 glyph is sent to the firmware as a separate `BltOp::BufferToVideo`
 call, honouring principle 6 — no monolithic framebuffer memcpy.
+Nothing writes the linear framebuffer directly: going through `Blt`
+leaves pixel-format conversion to the firmware, so the renderer never
+handles a mode's channel order.
 `draw_telemetry_line` implements dot-leader layout: label from column
 0, dots filling to column 40, status field following one space past
 the leader; every dot is itself a separate `draw_glyph` call.

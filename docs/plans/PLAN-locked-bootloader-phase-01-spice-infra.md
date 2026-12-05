@@ -436,7 +436,9 @@ as a keypress event with matching `unicode=` field.").
 ## Agent guidance
 
 Follow the master `PLAN-locked-bootloader.md` *Agent guidance*
-section (which inherits from `PLAN-first-playable.md`).
+section (which inherits from
+[`PLAN-first-playable.md`](https://github.com/shakenfist/uncalibrated-sextant/blob/e78b97c5d064736b423f920209968044582831bf/docs/plans/PLAN-first-playable.md),
+retired).
 Phase-specific emphases:
 
 - **Behaviour parity with `make qemu`.** The new script and

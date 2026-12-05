@@ -361,13 +361,18 @@ inside every container.
 The GitHub Actions workflows, all on self-hosted runners:
 
 - `pre-commit.yml` is the CI gate. It runs every hook in
-  `.pre-commit-config.yaml` except `rust-check`, which needs the
-  Docker build image and so stays a local-only hook, and it carries
-  the `automated_reviewer` job that calls the shared
-  `pr-auto-review.yml` in
-  [shakenfist/actions](https://github.com/shakenfist/actions) once
-  the hooks pass. It is a lint gate only: nothing in CI builds the
-  firmware or runs clippy, and the QEMU oracles
+  `.pre-commit-config.yaml`, split across two runners by what each
+  hook needs: the `pre-commit` job runs the tree-only hooks on a
+  static runner, and the `rust-check` job runs `scripts/check-rust.sh`
+  -- rustfmt and clippy inside the Docker build image -- on a
+  `debian-13-docker` VM runner, which is the only lane here with a
+  Docker daemon. A `check_paths` filter job keeps that VM off
+  documentation-only pull requests, and a fork guard keeps a fork's
+  code off it entirely. The workflow also carries the
+  `automated_reviewer` job that calls the shared `pr-auto-review.yml`
+  in [shakenfist/actions](https://github.com/shakenfist/actions) once
+  the hook suite passes. It is still a lint gate: nothing in CI builds
+  the firmware for its real target or boots it, so the QEMU oracles
   (`make digest-payload-smoke`, `scripts/test.sh`) run only on a
   developer's machine.
 - `secret-scan.yml` runs gitleaks over the branch's whole history, on

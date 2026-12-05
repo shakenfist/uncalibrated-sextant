@@ -14,14 +14,14 @@ name: CodeQL
 #
 # The Rust code is covered instead by clippy with -D warnings and the
 # unwrap_used lint (scripts/check-rust.sh), and by the PUSH-AUDIT.md
-# runbook before each push. Both are local: the rust-check pre-commit
-# hook needs the Docker build image, which the static runners cannot
-# provide, so pre-commit.yml skips it and nothing runs clippy in CI.
-# The firmware's only automated gate is a developer's own pre-commit
-# run, which --no-verify bypasses. If CodeQL's
-# Rust support leaves preview, revisit this -- it would want an
-# explicit build command producing artifacts CodeQL can see, on a
-# runner carrying the toolchain, rather than autobuild.
+# runbook before each push. The first of those runs in CI as well as
+# locally: pre-commit.yml's rust-check job runs the same script on a
+# debian-13-docker runner, which has the Docker daemon the build image
+# needs, so --no-verify no longer skips it. The PUSH-AUDIT.md runbook
+# is still a developer's own, and so is every oracle that boots the
+# firmware. If CodeQL's Rust support leaves preview, revisit this --
+# it would want an explicit build command producing artifacts CodeQL
+# can see, on a runner carrying the toolchain, rather than autobuild.
 #
 # Template source: shakenfist/development/templates/codeql/, adapted as
 # above. The template's check_paths job is omitted: it exists to let

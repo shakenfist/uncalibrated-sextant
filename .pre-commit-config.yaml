@@ -1,4 +1,19 @@
 repos:
+  # The workflows name self-hosted runners by label, and a label that
+  # does not exist on the fleet does not fail: the job queues for a
+  # runner that never comes, and waits there. actionlint fails the
+  # commit instead, against the label list in .github/actionlint.yaml.
+  # Both arrived with the rustfmt-and-clippy lane in pre-commit.yml,
+  # which is the first job here written against a label this
+  # repository was not already using -- on the first run the hook
+  # found two more, in secret-scan.yml and pr-re-review.yml, that had
+  # never been declared anywhere.
+  - repo: https://github.com/rhysd/actionlint
+    rev: v1.7.12
+    hooks:
+      - id: actionlint
+        args: ['-config-file', '.github/actionlint.yaml']
+
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
     hooks:

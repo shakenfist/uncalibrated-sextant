@@ -1,13 +1,20 @@
 name: pre-commit
 
-# A lint gate, not a test run: it runs the pre-commit hooks other than
-# rust-check (see the step below for why that one is skipped). Nothing
-# in CI builds the firmware or boots it, so the QEMU oracles --
-# make digest-payload-smoke, scripts/test.sh,
-# scripts/screenshot-modes.sh, scripts/verify-release.sh -- run only on
-# a developer's machine. A retest dispatched through pr-retest.yml
-# re-runs this workflow, so a green retest means the hooks passed and
-# nothing more.
+# The pre-commit suite, split across two runners by what each hook
+# needs. The `pre-commit` job runs every hook that needs nothing but
+# the tree, on a static runner. The `rust-check` job runs the one hook
+# that needs a Docker daemon -- rustfmt and clippy inside the project's
+# build image -- on an ephemeral VM runner that has one. Between them
+# they run every hook in `.pre-commit-config.yaml`, so CI and a
+# developer's commit cannot drift apart, and a branch pushed with
+# --no-verify is still formatted and linted here.
+#
+# Still not in CI: nothing builds the firmware for its real target and
+# boots it, so the QEMU oracles -- make digest-payload-smoke,
+# scripts/test.sh, scripts/screenshot-modes.sh,
+# scripts/verify-release.sh -- run only on a developer's machine. A
+# retest dispatched through pr-retest.yml re-runs this workflow, so a
+# green retest means the hooks passed and nothing more.
 
 on:
   push:
@@ -16,21 +23,83 @@ on:
   # pr-retest.yml dispatches the workflow named by the RETEST_WORKFLOW
   # repository variable when somebody asks the bot to retest a pull
   # request, and this is the only test workflow here, so it has to be
-  # dispatchable. The automated_reviewer job below skips itself on a
-  # dispatch run.
+  # dispatchable. Keeping the Rust hook in this file rather than in a
+  # workflow of its own is partly that: RETEST_WORKFLOW names one
+  # workflow, so a second one would be silently outside every retest.
+  # The automated_reviewer job below skips itself on a dispatch run.
   workflow_dispatch:
 
-# The job reads the tree and reports through the check run; it writes
-# nothing back to the repository, so the default GITHUB_TOKEN scope is
-# narrowed to read-only here rather than per job.
+# The jobs read the tree and report through their check runs; they
+# write nothing back to the repository, so the default GITHUB_TOKEN
+# scope is narrowed to read-only here rather than per job.
 permissions:
   contents: read
 
 jobs:
+  # Which paths can change what rust-check reports, so that job can
+  # skip the rest. An ephemeral VM runner is the expensive pool and a
+  # documentation-only pull request should not pay for one; see
+  # shakenfist/development's docs/audits/expensive-lane-path-filter.md.
+  #
+  # Deliberately job-level filtering rather than trigger-level
+  # `paths:`. This workflow also carries the hook suite and the
+  # automated reviewer, which must report on every pull request, and a
+  # `paths:` list on the trigger would filter those too.
+  #
+  # On workflow_dispatch the filter is skipped and the output defaults
+  # to code_changed=true, so everything runs: a dispatch has no pull
+  # request to diff, and it is asked for as a full retest. That default
+  # also makes the filter fail open -- a step that produces no output
+  # runs everything.
+  check_paths:
+    name: "Check paths"
+    runs-on: [self-hosted, static]
+    timeout-minutes: 10
+    # Job-level permissions replace the workflow-level block rather
+    # than extend it, so the checkout's contents: read is named again
+    # beside the pull-requests: read that pulls.listFiles needs.
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      code_changed: ${{ steps.filter.outputs.code || 'true' }}
+    steps:
+      # No checkout. paths-filter asks the API on pull_request and
+      # never reads the tree (its README, "Supported workflows"), which
+      # also keeps a fork's content off the shared static runner.
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4
+        id: filter
+        if: github.event_name == 'pull_request'
+        with:
+          # By default a file matches the filter if it matches ANY
+          # listed pattern, which makes '**' match everything and
+          # silently defeats the '!docs/**' style exclusions. 'every'
+          # requires a file to match ALL patterns, which is the correct
+          # semantics for an "everything except prose" filter.
+          predicate-quantifier: 'every'
+          # Exclusion style rather than a list of the Rust lane's own
+          # inputs. rustfmt and clippy read more than src/**: the
+          # toolchain pin, clippy.toml, the Dockerfile, the scripts
+          # that run them and .pre-commit-config.yaml all change the
+          # verdict, and a list of inputs is a list to forget to
+          # extend. Prose cannot change it, so prose is what is named.
+          filters: |
+            code:
+              - '**'
+              - '!docs/**'
+              - '!**/*.md'
+              - '!LICENSES/**'
+
   pre-commit:
     name: Run the pre-commit hooks
     runs-on: [self-hosted, static]
     timeout-minutes: 15
+    # No path filter. gitleaks and skillsaw are content scanners: they
+    # exist to read the human-written text a path filter would skip --
+    # a credential lands in a document as easily as in code, and so
+    # does an instruction smuggled into the agent context -- and the
+    # rest of the suite is cheap enough that filtering it would buy
+    # nothing.
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
@@ -44,15 +113,11 @@ jobs:
           "${RUNNER_TEMP}/venv-pre-commit/bin/pip" install --quiet \
               --disable-pip-version-check pre-commit
 
-      # The rust-check hook runs rustfmt and clippy inside the
-      # project's Docker build image, and that image needs a local
-      # named volume for cargo's target directory. Static runners carry
-      # no Docker daemon, so the hook is skipped here; rustfmt and
-      # clippy still gate every commit locally through pre-commit, and
-      # scripts/check-rust.sh runs them with -D warnings. Running them
-      # in CI as well wants a debian-13-docker runner and a warmed
-      # cargo cache, neither of which this job has.
-      - name: Run pre-commit (rust hook skipped)
+      # rust-check is skipped here and runs in the job below. It needs
+      # a Docker daemon for the project's build image, and the static
+      # runners have none. The skip is a split, not a gap: between the
+      # two jobs every hook in .pre-commit-config.yaml runs.
+      - name: Run pre-commit (rust hook runs in rust-check)
         env:
           SKIP: rust-check
         run: >-
@@ -63,9 +128,70 @@ jobs:
         if: always()
         run: rm -rf "${RUNNER_TEMP}/venv-pre-commit"
 
-  # The automatic review, gated on the job above passing: a job skipped
-  # because its dependency failed never starts the reusable workflow,
-  # so the needs list is the CI-passed gate.
+  # rustfmt and clippy, the half of the suite the static runner cannot
+  # host. This is the repository's only automated check on the Rust
+  # source: CodeQL deliberately does not analyse the firmware (see
+  # codeql-analysis.yml), and before this job existed the gate was a
+  # developer's own pre-commit run, which --no-verify bypasses.
+  #
+  # It invokes scripts/check-rust.sh, which is verbatim what the
+  # rust-check hook's `entry:` runs, so the CI gate is the developer's
+  # gate. That matters beyond tidiness: the script passes -D warnings,
+  # and Cargo.toml sets unwrap_used and too_many_lines to `warn`
+  # precisely because -D warnings turns them into failures. A CI
+  # invocation of clippy without it would enforce neither.
+  #
+  # Size `s` (2 vCPU, 4 GB): the cost here is pulling the base image
+  # and installing the toolchain's components, both I/O, not
+  # compilation. The dependency graph is 21 crates and a cold
+  # `cargo clippy --bins` over it takes about five seconds, so a
+  # larger runner out of a scarcer pool would buy nothing.
+  rust-check:
+    name: rustfmt and clippy
+    runs-on: [self-hosted, vm, debian-13-docker, s]
+    timeout-minutes: 30
+    needs: [check_paths]
+    # Never for a pull request from a fork. This job checks out the
+    # pull request's code and executes it -- its Dockerfile, its build
+    # scripts, and the build scripts and proc macros of every crate in
+    # its lockfile -- on a self-hosted VM runner inside the CI mesh,
+    # and opening a fork pull request needs no permission at all.
+    # GitHub's approval prompt is no substitute: on a public repository
+    # it covers only first-time contributors. The consequence is that a
+    # fork pull request arrives with its Rust unchecked; push its
+    # branch to this repository to check it. The guard keeps out
+    # outsiders, not someone with write access, who can edit it on
+    # their own branch; branch protection covers that. This mirrors
+    # shakenfist/actions' docs/ci.md and pr-auto-review.yml.
+    if: >-
+      needs.check_paths.outputs.code_changed != 'false'
+      && (github.event_name != 'pull_request'
+          || github.event.pull_request.head.repo.full_name == github.repository)
+    # Without this a superseded run holds a VM from the expensive pool
+    # while its replacement queues behind it.
+    concurrency:
+      group: ${{ github.workflow }}-${{ github.ref }}-rust-check
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # Not through pre-commit. The hook's entry is this script with no
+      # arguments beyond the mode, and running it directly keeps
+      # rustfmt's diff and clippy's diagnostics in the job log rather
+      # than behind a hook runner, with no second venv to build.
+      - name: Run rustfmt and clippy
+        run: ./scripts/check-rust.sh check
+
+  # The automatic review, gated on the hook suite passing: a job
+  # skipped because its dependency failed never starts the reusable
+  # workflow, so the needs list is the CI-passed gate.
+  #
+  # rust-check is deliberately not in that list. It carries the fork
+  # guard above, and a skipped dependency skips this job too, so
+  # needing it would take the automated review away from every fork
+  # pull request -- the ones that most want a reviewer. The review is
+  # advisory text on the pull request, not a merge gate, so running it
+  # beside a red clippy costs nothing but reads it in that state.
   #
   # No event guard despite the workflow_dispatch trigger above. The
   # reusable workflow's own job carries an

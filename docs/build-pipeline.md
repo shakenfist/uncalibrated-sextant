@@ -140,3 +140,42 @@ tell a reviewer nothing. The machine-checkable half of the same frame
 is the QR digest in its bottom-right corner, which
 `make digest-payload-smoke` decodes and asserts; see
 [visual-digest-format.md](visual-digest-format.md).
+
+## What CI checks, and what it still cannot
+
+`pre-commit.yml` runs the whole `.pre-commit-config.yaml` suite, but
+not in one job. The `rust-check` hook shells out to
+`scripts/check-rust.sh`, which needs a Docker daemon for the build
+image, and the static runners have none; so the suite is split by
+capability. The `pre-commit` job runs everything that needs only the
+tree on a static runner, and the `rust-check` job runs that one hook's
+script on a `debian-13-docker` VM runner.
+
+The split is between runners, not between what is and is not checked,
+and three details are what make it that:
+
+- **CI runs the script, not its own clippy invocation.**
+  `scripts/check-rust.sh` passes `-D warnings`, and `Cargo.toml` sets
+  `unwrap_used` and `too_many_lines` to `warn` *because* `-D warnings`
+  promotes them. A hand-written `cargo clippy` step in the workflow
+  would enforce neither and would still look like a clippy gate.
+- **The VM lane is path-filtered.** An ephemeral VM is the expensive
+  pool, so a `check_paths` job keeps documentation-only pull requests
+  off it. The filter is deliberately written as "everything except
+  prose" rather than as a list of the Rust lane's inputs: rustfmt and
+  clippy read the toolchain pin, `clippy.toml`, the `Dockerfile`, the
+  scripts that run them and `.pre-commit-config.yaml`, and a list of
+  inputs is a list to forget to extend.
+- **The VM lane is closed to forks.** It executes the pull request's
+  Dockerfile, build scripts and every build script and proc macro in
+  its lockfile, on a runner inside the CI mesh. A fork pull request
+  therefore arrives with its Rust unchecked; push the branch to this
+  repository to check it.
+
+What CI still does not do is build the firmware for `x86_64-unknown-uefi`
+and boot it. `make digest-payload-smoke`, `scripts/test.sh`,
+`scripts/screenshot-modes.sh` and `scripts/verify-release.sh` all run
+only on a developer's machine, and the `PUSH-AUDIT.md` runbook is a
+developer's too. A green check run means the hooks passed, which is
+style, lints, secrets and the agent context -- not that the firmware
+works.

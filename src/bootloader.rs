@@ -440,6 +440,15 @@ impl<'a> BootloaderScene<'a> {
     /// the blob screen reuses row+2 onward (the same rows the R/I/A
     /// prompt occupied). Rows are cleared before the new content
     /// goes down.
+    #[expect(
+        clippy::too_many_lines,
+        reason = "Sequential screen layout followed by the paste loop that \
+                  reads it. The row numbers computed at the top (intro, blob, \
+                  input and wrong-indicator) are used throughout, and both \
+                  loop branches re-render those same rows, so a split would \
+                  pass the layout and the attempt counter through helpers \
+                  that can only ever run in this one order."
+    )]
     fn run_blob_and_paste(&mut self) -> BootloaderOutcome {
         // Wipe the prompt and (if shown) nudge — the blob screen
         // overlays this region.

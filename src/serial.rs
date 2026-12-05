@@ -75,6 +75,15 @@ where
 /// ```
 /// When `ticks_per_ms` is zero (calibration was skipped or overflowed),
 /// all derived values are emitted as zero.
+#[expect(
+    clippy::too_many_lines,
+    reason = "The match arms are the serial wire format written down in one \
+              place: one arm per Event variant, each a single writeln! whose \
+              field order is what Ryll's parser reads. Splitting them into \
+              per-variant helpers would scatter that format across eight \
+              functions and hand each one the serial handle that the \
+              with_serial closure deliberately opens once."
+)]
 pub fn drain<const N: usize>(ring: &RingBuffer<N>, stats: &RefreshStats, ticks_per_ms: u64) {
     with_serial(|serial| {
         for event in ring.iter() {

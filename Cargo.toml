@@ -25,6 +25,18 @@ shakenfist-visual-digest = { git = "https://github.com/shakenfist/visual-digest-
 [lints.clippy]
 unwrap_used = "warn"
 
+# A function that is too long rarely got there in one change: it grows
+# a few lines at a time, each reviewed on its own merits, and a
+# reviewer scoped to a diff cannot see the sum. The threshold lives in
+# clippy.toml with the measurement that chose it. warn rather than deny
+# for the same reason as unwrap_used above -- scripts/check-rust.sh
+# passes -D warnings, so the gate still fails -- and an exemption is
+# #[expect(clippy::too_many_lines, reason = "...")] rather than
+# #[allow]: an expect that has stopped being true is itself a warning,
+# so a function shortened back under the line loses its exemption
+# instead of keeping a licence to grow again.
+too_many_lines = "warn"
+
 [profile.release]
 panic = "abort"
 lto = true

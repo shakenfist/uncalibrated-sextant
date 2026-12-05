@@ -163,6 +163,17 @@ changes.** It is committed at `docs/images/boot-sequence.png` and
 (`pre-commit install`) before your first commit: style enforcement
 through `scripts/check-rust.sh` is the gate for all contributions.
 
+**Two size checks measure growth, and both want a deliberate edit
+rather than a workaround.** A function over 75 lines fails clippy's
+`too_many_lines`; exempt it with `#[expect(clippy::too_many_lines,
+reason = "...")]`, never `#[allow]`, so that shortening it later
+retires the exemption. A source file over 1,500 lines must have an
+entry in `tools/source-size-baseline`, raised by hand in the pull
+request that grows it. `tools/source-size-ratchet.py` is a byte-for-byte
+copy from shakenfist/development and must not be edited here. See
+[docs/size-discipline.md](docs/size-discipline.md) for the thresholds,
+how they were measured, and why.
+
 ## Design principles to respect
 
 These are easy to violate by accident. Re-read them before suggesting

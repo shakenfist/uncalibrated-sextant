@@ -172,6 +172,14 @@ copyleft licence is meant to need a human decision recorded in that
 file, not an entry appended to make CI pass. See
 [docs/build-pipeline.md](docs/build-pipeline.md).
 
+**A new workflow job's runner labels have to be declared in
+`.github/actionlint.yaml`.** The actionlint hook validates every
+`runs-on` label against that list, so a label that is real on the
+fleet but missing there fails the commit with `label "x" is unknown`
+followed by every label that is declared. The list is deliberately
+restricted to labels in use, so a typo or a retired image fails
+locally instead of queueing a job for a runner that never comes.
+
 **Two size checks measure growth, and both want a deliberate edit
 rather than a workaround.** A function over 75 lines fails clippy's
 `too_many_lines`; exempt it with `#[expect(clippy::too_many_lines,

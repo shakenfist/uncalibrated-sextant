@@ -1,13 +1,13 @@
 # Architecture
 
-The crate
-`uncalibrated-sextant` targets `x86_64-unknown-uefi` and depends on
-the `uefi` crate, pinned to an exact version in `Cargo.toml` with its
-panic-handler, alloc and global-allocator features enabled. The build
-runs entirely inside a `rust:<channel>-slim` Docker image, where
-`<channel>` is the toolchain `rust-toolchain.toml` pins and
-`scripts/rust-docker.sh` reads out of it, orchestrated by
-`scripts/build.sh` and a minimal `Makefile`; the compiled `.efi` binary lands in a named Docker volume
+The crate `uncalibrated-sextant` targets `x86_64-unknown-uefi` and
+depends on the `uefi` crate, pinned to an exact version in
+`Cargo.toml` with its panic-handler, alloc and global-allocator
+features enabled. The build runs entirely inside a
+`rust:<channel>-slim` Docker image, where `<channel>` is the toolchain
+`rust-toolchain.toml` pins and `scripts/rust-docker.sh` reads out of
+it, orchestrated by `scripts/build.sh` and a minimal `Makefile`; the
+compiled `.efi` binary lands in a named Docker volume
 (`uncalibrated-sextant-target`). The entry point initialises the UEFI
 helpers, writes a startup banner and the available GOP modes to
 serial, constructs the GOP renderer (see below), and hands off to the
@@ -378,9 +378,9 @@ The GitHub Actions workflows, all on self-hosted runners:
 - `supply-chain.yml` runs `cargo-deny` over the dependency graph
   against the policy in `deny.toml` -- advisories, yanked crates,
   licence compatibility and crate provenance. On pull requests that
-  touch `Cargo.toml`, `Cargo.lock` or `deny.toml`, and on a weekly
-  cron, which is the half that catches an advisory published against
-  a tree that did not change.
+  touch `Cargo.toml`, `Cargo.lock`, `deny.toml` or the workflow
+  itself, and on a weekly cron, which is the half that catches an
+  advisory published against a tree that did not change.
 - `secret-scan.yml` runs gitleaks over the branch's whole history, on
   pull requests and on pushes to `develop`, with no path filter.
 - `codeql-analysis.yml` scans the Python scripts and the workflow
@@ -398,7 +398,10 @@ from a single fleet runner in
 [shakenfist/development](https://github.com/shakenfist/development)
 which works over every managed repository in one pass, so there is no
 Renovate workflow here -- a per-repository copy would race it.
-`renovate.json` holds nothing but an `extends` of the fleet preset:
-the author, assignees, cadence, `minimumReleaseAge`, dependency
-dashboard and the `pre-commit` manager all live in that preset, so a
-policy change reaches the fleet once rather than per repository.
+`renovate.json` holds the fleet preset and one local entry. The
+author, assignees, cadence, `minimumReleaseAge`, dependency dashboard
+and the `pre-commit` manager all live in that preset, so a policy
+change reaches the fleet once rather than per repository; the local
+entry is a `customManagers` regex for the toolchain pin in
+`rust-toolchain.toml`, which no built-in manager reads. See
+[docs/build-pipeline.md](docs/build-pipeline.md).

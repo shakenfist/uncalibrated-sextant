@@ -100,6 +100,21 @@ jobs:
     # does an instruction smuggled into the agent context -- and the
     # rest of the suite is cheap enough that filtering it would buy
     # nothing.
+    #
+    # No fork guard either, unlike rust-check below, and the asymmetry
+    # is deliberate rather than an oversight -- but it is an exposure,
+    # not the absence of one. This job checks out the pull request and
+    # runs `pre-commit run --all-files`, so the hooks it executes are
+    # the ones the pull request's own .pre-commit-config.yaml names: a
+    # fork can add a `repo: local` hook with any `entry:`, or point an
+    # existing hook at a repository and rev of its choosing, and it
+    # runs as the runner user on a shared, long-lived, in-mesh static
+    # runner. What buys that is the alternative, which is no hook run
+    # at all on a fork pull request -- gitleaks and skillsaw included
+    # -- and those are the checks whose whole job is to read what an
+    # outsider wrote. Closing it properly means moving this lane to an
+    # ephemeral runner, which is a fleet posture change rather than
+    # this workflow's to make.
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
@@ -146,6 +161,15 @@ jobs:
   # compilation. The dependency graph is 21 crates and a cold
   # `cargo clippy --bins` over it takes about five seconds, so a
   # larger runner out of a scarcer pool would buy nothing.
+  #
+  # Those five seconds are clippy's, not the job's. An ephemeral VM
+  # starts with no layer cache, no named volumes and no cargo registry,
+  # so each run also pulls rust:<channel>-slim, adds three components
+  # and two targets, and compiles the graph cold: minutes of I/O, which
+  # is what timeout-minutes is sized for and why the path filter above
+  # is worth having. Publishing the build image on a toolchain bump, or
+  # caching CARGO_HOME, is the lever if this lane ever becomes the
+  # bottleneck; neither is worth its complexity at one Rust job.
   rust-check:
     name: rustfmt and clippy
     runs-on: [self-hosted, vm, debian-13-docker, s]

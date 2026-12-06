@@ -43,7 +43,22 @@ when the version was written in the Dockerfile and the script as well:
 - **The image tag has to move when the pin does.** `ensure_image`
   builds only when the tag is missing, so a tag with a stale version
   in it is never rebuilt. Putting the real version in the tag is what
-  turns a Renovate bump into a rebuild.
+  turns a Renovate bump into a rebuild -- and Renovate can see the pin
+  at all only because `renovate.json` carries a `customManagers` entry
+  for `rust-toolchain.toml`. There is no built-in manager for that
+  file, where the literal `FROM rust:1.88-slim` this replaced was read
+  by the dockerfile manager for nothing; consolidating the pin without
+  that entry would have left it watched by no-one, which is the
+  stale-pin failure mode above arriving by a different route. The
+  entry asks the `rust` Docker tags rather than the Rust release list,
+  because the value is interpolated into `rust:<channel>-slim` and a
+  version with no image would fail the build.
+- **Each bump leaves its predecessor behind.** The old build image
+  stays on the machine, around 1.5 GB of it, and `make clean` removes
+  only the two named volumes and `target`/`dist`. Reclaiming it is a
+  manual `docker image rm uncalibrated-sextant-build:<old-channel>`;
+  nothing prunes by repository name, because a parallel checkout on
+  the older pin would be using that image.
 - **The failure mode was invisible.** Because rustup silently repaired
   the mismatch at run time, nothing failed; the cost showed up only as
   slow commands and a few hundred megabytes of traffic each time. That
@@ -183,10 +198,11 @@ works.
 ## The dependency graph has a policy, and it is not ryll's
 
 `deny.toml` is the policy and `cargo-deny` enforces it, from
-`.github/workflows/supply-chain.yml`. Four dependencies is a small
-enough graph that the question "why is this crate here, and under
-what licence" has an answer, and writing the answer down is what keeps
-it answerable at eight.
+`.github/workflows/supply-chain.yml`. Four direct dependencies, 21
+crates in the resolved graph -- and it is the 21 that cargo-deny
+polices -- is small enough that the question "why is this crate here,
+and under what licence" has an answer, and writing the answer down is
+what keeps it answerable at eight.
 
 The fleet's reference copy is ryll's, and this one differs in three
 places that are worth knowing before editing it:
@@ -204,7 +220,12 @@ places that are worth knowing before editing it:
   unremarked. This is most of what the file buys.
 - **MPL-2.0 is allowed for one crate, not in general.** `ucs2` is
   MPL-2.0 and arrives through `uefi`, which uses it for UCS-2 string
-  conversion. It sits in `[[licenses.exceptions]]` rather than in the
+  conversion. It is the only MPL-2.0 crate in the graph, and the
+  inference that it is one of several is the trap: `ucs2` is part of
+  the rust-osdev uefi-rs family, but `uefi`, `uefi-raw` and
+  `uefi-macros` are all `MIT OR Apache-2.0`, so the exception covers a
+  leaf rather than the firmware's runtime API. It sits in the
+  `exceptions` list inside `[licenses]` rather than in the
   allowlist because the reasoning does not generalise: MPL-2.0's
   copyleft is per file, nothing here modifies `ucs2`, and its source
   is published, so linking it into the Apache-2.0 image neither
@@ -222,7 +243,7 @@ nothing enforces. Their terms are in `LICENSES/`, and
 ruled out. A new vendored asset is a licence decision that a human
 has to make and record there.
 
-It runs on pull requests that touch `Cargo.toml`, `Cargo.lock` or
-`deny.toml`, and on a weekly cron. The cron is the half that catches
-what no pull request would: an advisory published, or a crate yanked,
-against a tree that did not change.
+It runs on pull requests that touch `Cargo.toml`, `Cargo.lock`,
+`deny.toml` or the workflow itself, and on a weekly cron. The cron is
+the half that catches what no pull request would: an advisory
+published, or a crate yanked, against a tree that did not change.

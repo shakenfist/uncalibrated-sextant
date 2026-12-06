@@ -32,6 +32,17 @@ yanked = "deny"
 # anything added to `ignore` below does not rest on a default the
 # floating cargo-deny-action could change under it. Widening either
 # scope means re-reading the list.
+#
+# Both take the scope vocabulary -- none, workspace, transitive, all.
+# `unsound` is not the lint-level key of the same name that took
+# deny/warn/allow and that `version = 2` removed, which is a real trap:
+# the cargo-deny book lists `unsound` in its removed-keys table and
+# again in the default config above it. 0.22.2's src/advisories/cfg.rs
+# settles it -- `unsound: Spanned<Scope>`, default `Scope::Workspace`,
+# parsed beside `unmaintained` and nowhere near the removed-key
+# handling that `vulnerability`, `notice` and `severity-threshold` go
+# through -- and the check run on the pull request that added this file
+# reports `advisories ok` rather than a config diagnostic.
 unmaintained = "workspace"
 unsound = "workspace"
 # Empty, and worth keeping that way. An entry needs three things: the
@@ -48,9 +59,10 @@ version = 2
 # The crate is Apache-2.0, and licence compatibility here is already
 # load-bearing rather than theoretical: DESIGN.md records that the
 # kernel's console fonts were ruled out for being GPL. The graph is
-# small enough to list exactly, and everything in it is permissive. A
-# copyleft licence arriving through a dependency should be a decision
-# somebody makes, which is what the gaps in this list buy.
+# small enough to list exactly, and everything in it is permissive bar
+# the one crate the exceptions list below names. A copyleft licence
+# arriving through a dependency should be a decision somebody makes,
+# which is what the gaps in this list buy.
 allow = [
     "Apache-2.0",
     "MIT",
@@ -64,6 +76,14 @@ confidence-threshold = 0.93
 
 # ucs2 is MPL-2.0, and reaches the firmware through uefi, which uses
 # it to convert Rust strings to the UCS-2 that UEFI interfaces take.
+# It is the only MPL-2.0 crate in the graph, which is worth saying
+# because the obvious inference is wrong: ucs2 is part of the
+# rust-osdev uefi-rs family, but uefi, uefi-raw and uefi-macros are
+# all `MIT OR Apache-2.0` -- uefi-rs relicensed, and ucs2 did not --
+# so the exception covers a leaf rather than the runtime API. Checked
+# against the crates' own manifests and against cargo-deny 0.22.2,
+# which reports `licenses ok` on this graph.
+#
 # It is allowed for that crate rather than by adding MPL-2.0 to the
 # list above, because the reasoning is about this dependency and does
 # not generalise: MPL-2.0's copyleft is per file and its section 3.3

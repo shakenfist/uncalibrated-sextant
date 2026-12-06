@@ -34,6 +34,15 @@ on:
     # docs/audits/expensive-lane-path-filter.md). A filter job would
     # work too, but this workflow carries nothing that has to report
     # on every pull request, so it does not need one.
+    #
+    # The consequence to know is about branch protection. Filtering at
+    # the trigger means the workflow does not start at all for a pull
+    # request that touches none of these paths, so the check run never
+    # appears -- not even as skipped, which is what a job-level filter
+    # produces and what GitHub counts as a satisfied requirement. So
+    # this check cannot be added to the required list while it is
+    # filtered here: making it required means converting it to a
+    # check_paths-style job filter first, as pre-commit.yml does.
     paths:
       - 'Cargo.toml'
       - 'Cargo.lock'

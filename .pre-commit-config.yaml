@@ -1,4 +1,32 @@
 repos:
+  # The workflows name self-hosted runners by label, and a label that
+  # does not exist on the fleet does not fail: the job queues for a
+  # runner that never comes, and waits there. actionlint fails the
+  # commit instead, against the label list in .github/actionlint.yaml.
+  # Both arrived with the rustfmt-and-clippy lane in pre-commit.yml,
+  # which is the first job here written against a label this
+  # repository was not already using -- on the first run the hook
+  # found two more, in secret-scan.yml and pr-re-review.yml, that had
+  # never been declared anywhere.
+  #
+  # The two empty arguments turn off actionlint's optional external
+  # linters. It shells out to shellcheck for `run:` bodies and to
+  # pyflakes for python ones when it finds them on PATH, and silently
+  # skips them when it does not, so the same tree gets different
+  # verdicts on different machines -- pyflakes is on PATH on a
+  # developer box with pyenv and is not on the static runner. This is
+  # the one hook that could disagree with CI, and the whole point of
+  # .github/workflows/pre-commit.yml running every hook in this file
+  # is that it cannot. What is lost is shellcheck over workflow `run:`
+  # bodies, which the fleet convention keeps to a few lines each; the
+  # shellcheck hook below covers the scripts themselves.
+  - repo: https://github.com/rhysd/actionlint
+    rev: v1.7.12
+    hooks:
+      - id: actionlint
+        args: ['-config-file', '.github/actionlint.yaml',
+               '-shellcheck=', '-pyflakes=']
+
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
     hooks:

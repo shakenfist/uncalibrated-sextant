@@ -2,5 +2,20 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
     "local>shakenfist/development:renovate-fleet"
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Bump the toolchain pin in rust-toolchain.toml. Renovate has no built-in manager for that file, and until this entry existed nothing watched the pin: it used to be a literal `FROM rust:1.88-slim` in the Dockerfile, which the dockerfile manager did see, and consolidating the version into rust-toolchain.toml took it out of view. The datasource is docker rather than the Rust release list on purpose -- scripts/rust-docker.sh interpolates this value into `rust:<channel>-slim` and into the build image's tag, so a version with no published image would fail the build, and asking the registry is what makes that impossible. The pattern requires a numeric channel, so a `stable` or `beta` pin is left alone rather than bumped to a number.",
+      "managerFilePatterns": [
+        "rust-toolchain.toml"
+      ],
+      "matchStrings": [
+        "channel\\s*=\\s*\"(?<currentValue>\\d+\\.\\d+(\\.\\d+)?)\""
+      ],
+      "depNameTemplate": "rust",
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "docker"
+    }
   ]
 }

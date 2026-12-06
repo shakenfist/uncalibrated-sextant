@@ -1,0 +1,106 @@
+name: Supply chain
+
+# cargo-deny over the dependency graph, against the policy in
+# deny.toml: security advisories, yanked crates, licence compatibility
+# and whether a crate came from somewhere this project meant it to.
+#
+# Two triggers, because the two catch different things. On a pull
+# request it checks what that change does to the graph -- a new
+# dependency, a lockfile bump, a second git source. On a weekly cron
+# it checks the graph against a world that moved: a RustSec advisory
+# is published, or a crate is yanked, without anything here changing,
+# and in the gaps between pull requests nothing would otherwise
+# notice.
+#
+# Deliberately separate from pre-commit.yml, which is the hook suite
+# and would have to grow a cargo-deny hook for this to live there.
+# cargo-deny is not something a developer should have to install to
+# commit: it wants the advisory database, which means network access
+# on a cadence a pre-commit hook has no business taking. The
+# consequence to know about is that this workflow is outside the
+# RETEST_WORKFLOW retest, which names pre-commit.yml.
+#
+# ryll and andris carry the same pair; see ryll's deny.toml for the
+# fleet's reference policy and this one's header for where firmware
+# makes it differ.
+
+on:
+  pull_request:
+    # Trigger-level filtering, inclusion style: these are the only
+    # paths that can change what cargo-deny reports, so everything
+    # else -- all of docs/, every markdown file -- is excluded by
+    # construction. The job runs on an ephemeral VM, which is the
+    # expensive pool (shakenfist/development's
+    # docs/audits/expensive-lane-path-filter.md). A filter job would
+    # work too, but this workflow carries nothing that has to report
+    # on every pull request, so it does not need one.
+    #
+    # The consequence to know is about branch protection. Filtering at
+    # the trigger means the workflow does not start at all for a pull
+    # request that touches none of these paths, so the check run never
+    # appears -- not even as skipped, which is what a job-level filter
+    # produces and what GitHub counts as a satisfied requirement. So
+    # this check cannot be added to the required list while it is
+    # filtered here: making it required means converting it to a
+    # check_paths-style job filter first, as pre-commit.yml does.
+    paths:
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'deny.toml'
+      - '.github/workflows/supply-chain.yml'
+  schedule:
+    # Weekly at 09:00 UTC on Monday, matching ryll and andris.
+    - cron: '0 9 * * 1'
+  workflow_dispatch:
+
+# Reads the tree and reports through its check run. Nothing is written
+# back, and unlike ryll's copy this does not file an issue on a
+# scheduled failure, so it needs no issues: write.
+#
+# That makes the cron's route to a person thin, and it is the lane
+# most in need of one: it exists to notice something nobody is looking
+# for. A scheduled failure shows in the Actions tab, and GitHub mails
+# the user who last edited the cron line above; nothing else announces
+# it. That is accepted while advisory drift is rarely urgent to the
+# hour and the repository has one maintainer. Copying ryll's
+# issue-filing step, with issues: write scoped to this job, is the
+# lever if a week's silence ever costs something. A change to
+# Cargo.lock that reaches develop without a pull request is also only
+# checked by the next cron, which is the same gap at the same cadence.
+permissions:
+  contents: read
+
+jobs:
+  # cargo-deny-action runs cargo-deny inside a Docker container, so
+  # this needs the debian-13-docker image, which ships docker.io.
+  # Size s: it reads the lockfile and the advisory database and
+  # compiles nothing.
+  cargo-deny:
+    name: cargo deny
+    runs-on: [self-hosted, vm, debian-13-docker, s]
+    timeout-minutes: 15
+    # Never for a pull request from a fork. The action runs on a
+    # self-hosted VM runner inside the CI mesh, and the thing it is
+    # pointed at is the pull request's own dependency graph. A fork
+    # pull request therefore arrives unscanned; push its branch to
+    # this repository to scan it. Same reasoning as pre-commit.yml's
+    # rust-check job, which says more about it.
+    if: >-
+      github.event_name != 'pull_request'
+      || github.event.pull_request.head.repo.full_name == github.repository
+    concurrency:
+      group: ${{ github.workflow }}-${{ github.ref }}-cargo-deny
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # `arguments` is left at the action's default, which is
+      # --all-features -- the flag ryll and andris pass explicitly --
+      # so it is passed here too. It is harmless rather than
+      # meaningful: it enables the features of the crate being
+      # checked, and this crate declares none. The dependency features
+      # that do matter are written out in Cargo.toml and are in the
+      # graph either way.
+      - uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2
+        with:
+          command: check

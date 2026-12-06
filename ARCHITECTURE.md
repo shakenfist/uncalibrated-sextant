@@ -1,12 +1,13 @@
 # Architecture
 
-The crate
-`uncalibrated-sextant` targets `x86_64-unknown-uefi` and depends on
-the `uefi` crate, pinned to an exact version in `Cargo.toml` with its
-panic-handler, alloc and global-allocator features enabled. The build
-runs entirely inside a `rust:1.88-slim`
-Docker image orchestrated by `scripts/build.sh` and a minimal
-`Makefile`; the compiled `.efi` binary lands in a named Docker volume
+The crate `uncalibrated-sextant` targets `x86_64-unknown-uefi` and
+depends on the `uefi` crate, pinned to an exact version in
+`Cargo.toml` with its panic-handler, alloc and global-allocator
+features enabled. The build runs entirely inside a
+`rust:<channel>-slim` Docker image, where `<channel>` is the toolchain
+`rust-toolchain.toml` pins and `scripts/rust-docker.sh` reads out of
+it, orchestrated by `scripts/build.sh` and a minimal `Makefile`; the
+compiled `.efi` binary lands in a named Docker volume
 (`uncalibrated-sextant-target`). The entry point initialises the UEFI
 helpers, writes a startup banner and the available GOP modes to
 serial, constructs the GOP renderer (see below), and hands off to the
@@ -350,21 +351,37 @@ The remaining components still to be built:
 
 Style enforcement is declared in `.pre-commit-config.yaml` and
 executed by `scripts/check-rust.sh`, which reuses the Docker
-build image (`uncalibrated-sextant-build:1.88.0`) so Rust checks
-never require a host toolchain.
+build image so Rust checks never require a host toolchain. The image
+tag carries the pinned toolchain version and a hash of the image's
+two inputs, the Dockerfile and `rust-toolchain.toml`
+(`uncalibrated-sextant-build:<channel>-<hash>`), so that a change to
+either moves the tag and rebuilds the image, rather than leaving a
+stale image whose toolchain rustup then re-downloads inside every
+container.
 
 The GitHub Actions workflows, all on self-hosted runners:
 
 - `pre-commit.yml` is the CI gate. It runs every hook in
-  `.pre-commit-config.yaml` except `rust-check`, which needs the
-  Docker build image and so stays a local-only hook, and it carries
-  the `automated_reviewer` job that calls the shared
-  `pr-auto-review.yml` in
-  [shakenfist/actions](https://github.com/shakenfist/actions) once
-  the hooks pass. It is a lint gate only: nothing in CI builds the
-  firmware or runs clippy, and the QEMU oracles
+  `.pre-commit-config.yaml`, split across two runners by what each
+  hook needs: the `pre-commit` job runs the tree-only hooks on a
+  static runner, and the `rust-check` job runs `scripts/check-rust.sh`
+  -- rustfmt and clippy inside the Docker build image -- on a
+  `debian-13-docker` VM runner, which is the only lane here with a
+  Docker daemon. A `check_paths` filter job keeps that VM off
+  documentation-only pull requests, and a fork guard keeps a fork's
+  code off it entirely. The workflow also carries the
+  `automated_reviewer` job that calls the shared `pr-auto-review.yml`
+  in [shakenfist/actions](https://github.com/shakenfist/actions) once
+  the hook suite passes. It is still a lint gate: nothing in CI builds
+  the firmware for its real target or boots it, so the QEMU oracles
   (`make digest-payload-smoke`, `scripts/test.sh`) run only on a
   developer's machine.
+- `supply-chain.yml` runs `cargo-deny` over the dependency graph
+  against the policy in `deny.toml` -- advisories, yanked crates,
+  licence compatibility and crate provenance. On pull requests that
+  touch `Cargo.toml`, `Cargo.lock`, `deny.toml` or the workflow
+  itself, and on a weekly cron, which is the half that catches an
+  advisory published against a tree that did not change.
 - `secret-scan.yml` runs gitleaks over the branch's whole history, on
   pull requests and on pushes to `develop`, with no path filter.
 - `codeql-analysis.yml` scans the Python scripts and the workflow
@@ -382,7 +399,10 @@ from a single fleet runner in
 [shakenfist/development](https://github.com/shakenfist/development)
 which works over every managed repository in one pass, so there is no
 Renovate workflow here -- a per-repository copy would race it.
-`renovate.json` holds nothing but an `extends` of the fleet preset:
-the author, assignees, cadence, `minimumReleaseAge`, dependency
-dashboard and the `pre-commit` manager all live in that preset, so a
-policy change reaches the fleet once rather than per repository.
+`renovate.json` holds the fleet preset and one local entry. The
+author, assignees, cadence, `minimumReleaseAge`, dependency dashboard
+and the `pre-commit` manager all live in that preset, so a policy
+change reaches the fleet once rather than per repository; the local
+entry is a `customManagers` regex for the toolchain pin in
+`rust-toolchain.toml`, which no built-in manager reads. See
+[docs/build-pipeline.md](docs/build-pipeline.md).

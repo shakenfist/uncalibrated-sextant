@@ -24,9 +24,10 @@ shakenfist-visual-digest = { git = "https://github.com/shakenfist/visual-digest-
 # reads framebuffer geometry, SPICE input and host-supplied payloads
 # from outside itself; a panic there is a wedged guest with no console
 # to report from. warn here plus -D warnings in scripts/check-rust.sh
-# means a refactor is not blocked mid-edit while the local pre-commit
-# hook refuses a new production unwrap (CI does not run clippy; see
-# .github/workflows/pre-commit.yml). clippy.toml exempts test code.
+# means a refactor is not blocked mid-edit while the pre-commit hook
+# refuses a new production unwrap -- and CI runs the same hook through
+# the same script (.github/workflows/pre-commit.yml's rust-check job),
+# so --no-verify does not get past it. clippy.toml exempts test code.
 # The lint does not cover expect(), which panics just the same: the
 # remaining expect() calls in src/main.rs and src/renderer/mod.rs are
 # panic paths this lint does not police.

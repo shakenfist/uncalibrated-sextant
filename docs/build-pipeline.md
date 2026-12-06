@@ -25,12 +25,16 @@ in that script, beside the code they constrain.
 
 ## The toolchain and the crate pin
 
-`rust-toolchain.toml` is the only place the toolchain version is
-written. The Dockerfile takes it as a `RUST_VERSION` build argument
-with no default, and `scripts/rust-docker.sh` reads the `channel` line
-out of that file to form both the build argument and the image tag.
-Three things depend on that arrangement, and each of them was broken
-when the version was written in the Dockerfile and the script as well:
+`rust-toolchain.toml` is the only place the toolchain is written:
+its version, components, targets and profile. The Dockerfile takes
+the version as a `RUST_VERSION` build argument with no default, for
+its `FROM rust:<channel>-slim` line, and installs the rest by copying
+the file in and running `rustup toolchain install` against it.
+`scripts/rust-docker.sh` reads the `channel` line out of the file to
+form the build argument, and hashes the Dockerfile and the file
+together to form the image tag. Two things depend on that
+arrangement, and both were broken while the toolchain was also
+written in the Dockerfile and the script:
 
 - **The image has to carry the toolchain it will be asked for.** rustup
   honours `rust-toolchain.toml` on every `cargo` invocation. Anything
@@ -39,32 +43,43 @@ when the version was written in the Dockerfile and the script as well:
   container's own writable layer, which `docker run --rm` discards.
   With an image built from a different channel than the pin, every
   `cargo` command re-downloaded the whole toolchain: two of them per
-  `scripts/check-rust.sh` run, one per build.
-- **The image tag has to move when the pin does.** `ensure_image`
-  builds only when the tag is missing, so a tag with a stale version
-  in it is never rebuilt. Putting the real version in the tag is what
-  turns a Renovate bump into a rebuild -- and Renovate can see the pin
-  at all only because `renovate.json` carries a `customManagers` entry
-  for `rust-toolchain.toml`. There is no built-in manager for that
-  file, where the literal `FROM rust:1.88-slim` this replaced was read
-  by the dockerfile manager for nothing; consolidating the pin without
-  that entry would have left it watched by no-one, which is the
-  stale-pin failure mode above arriving by a different route. The
-  entry asks the `rust` Docker tags rather than the Rust release list,
-  because the value is interpolated into `rust:<channel>-slim` and a
-  version with no image would fail the build.
-- **Each bump leaves its predecessor behind.** The old build image
-  stays on the machine, around 1.5 GB of it, and `make clean` removes
-  only the two named volumes and `target`/`dist`. Reclaiming it is a
-  manual `docker image rm uncalibrated-sextant-build:<old-channel>`;
-  nothing prunes by repository name, because a parallel checkout on
-  the older pin would be using that image.
-- **The failure mode was invisible.** Because rustup silently repaired
-  the mismatch at run time, nothing failed; the cost showed up only as
-  slow commands and a few hundred megabytes of traffic each time. That
-  is the argument for one pin rather than three agreeing copies, and
-  for a build argument with no default: a `docker build` that is not
-  told the version fails on an empty image name instead of guessing.
+  `scripts/check-rust.sh` run, one per build. Installing from the file
+  rather than from a copy of its lists is what keeps a component added
+  to the pin from reopening the same gap.
+- **The image tag has to move when the image's inputs do.**
+  `ensure_image` builds only when the tag is missing, so a tag that
+  stays put is never rebuilt. The tag is
+  `uncalibrated-sextant-build:<channel>-<hash>`, where the hash covers
+  the Dockerfile and `rust-toolchain.toml` -- the only two files the
+  build reads -- so a version bump, a component added to the pin and
+  an edit to the Dockerfile all rebuild, and nothing else does. The
+  channel is there for `docker image ls` to read, not for the
+  rebuild. A Renovate bump reaches this only because `renovate.json`
+  carries a `customManagers` entry for `rust-toolchain.toml`. There is
+  no built-in manager for that file, where the literal
+  `FROM rust:1.88-slim` this replaced was read by the dockerfile
+  manager for nothing; consolidating the pin without that entry would
+  have left it watched by no-one, which is the stale-pin failure mode
+  above arriving by a different route. The entry asks the `rust`
+  Docker tags rather than the Rust release list, because the value is
+  interpolated into `rust:<channel>-slim` and a version with no image
+  would fail the build.
+
+The failure mode was invisible, which is why both matter. Because
+rustup silently repaired the mismatch at run time, nothing failed; the
+cost showed up only as slow commands and a few hundred megabytes of
+traffic each time. That is the argument for one pin rather than three
+agreeing copies, and for a build argument with no default: a
+`docker build` that is not told the version fails on an empty image
+name instead of guessing.
+
+Every change to the image's inputs leaves the previous image behind,
+around 1.5 GB of it, and `make clean` removes only the two named
+volumes and `target`/`dist`. Reclaiming one is a manual
+`docker image rm uncalibrated-sextant-build:<old-tag>`; nothing prunes
+by repository name, because a parallel checkout on an older pin or
+an older Dockerfile would be using that image. CI is unaffected
+either way, because its VMs start with no images at all.
 
 The toolchain is also what the `msrv` in `clippy.toml` is *not*. That
 value states the oldest Rust the crate's source is allowed to require,
@@ -207,10 +222,12 @@ what keeps it answerable at eight.
 The fleet's reference copy is ryll's, and this one differs in three
 places that are worth knowing before editing it:
 
-- **One target, not three.** ryll lists three host triples; this crate
-  builds for `x86_64-unknown-uefi` and nothing else. A crate that
-  enters the lockfile only for a host platform is outside the graph,
-  and so are its advisories and its licence.
+- **Two targets, not three.** ryll lists three host triples; this
+  crate builds the firmware for `x86_64-unknown-uefi` and its unit
+  tests for `x86_64-unknown-linux-gnu`, so those two are the graph. A
+  dev-dependency or a host-gated dependency is compiled and run here,
+  and its advisories and licence are policed like any other; a crate
+  only some other platform would pull in is outside the graph.
 - **A git source is allowed by name.** `shakenfist-visual-digest` is
   pinned by `rev` to `visual-digest-rust`, because the wire format is
   shared with ryll and cannot live here. `[sources]` is where that

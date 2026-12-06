@@ -352,11 +352,12 @@ The remaining components still to be built:
 Style enforcement is declared in `.pre-commit-config.yaml` and
 executed by `scripts/check-rust.sh`, which reuses the Docker
 build image so Rust checks never require a host toolchain. The image
-tag carries the pinned toolchain version
-(`uncalibrated-sextant-build:<channel>`) so that a bump to
-`rust-toolchain.toml` moves the tag and rebuilds the image, rather
-than leaving a stale image whose toolchain rustup then re-downloads
-inside every container.
+tag carries the pinned toolchain version and a hash of the image's
+two inputs, the Dockerfile and `rust-toolchain.toml`
+(`uncalibrated-sextant-build:<channel>-<hash>`), so that a change to
+either moves the tag and rebuilds the image, rather than leaving a
+stale image whose toolchain rustup then re-downloads inside every
+container.
 
 The GitHub Actions workflows, all on self-hosted runners:
 

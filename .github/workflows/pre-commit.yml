@@ -50,7 +50,12 @@ jobs:
   # to code_changed=true, so everything runs: a dispatch has no pull
   # request to diff, and it is asked for as a full retest. That default
   # also makes the filter fail open -- a step that produces no output
-  # runs everything.
+  # runs everything -- and rust-check's `!cancelled()` extends that to
+  # this whole job failing: a dependent job is otherwise skipped when
+  # its dependency fails, and a skipped job satisfies a required check,
+  # so an API error here would have removed the Rust gate rather than
+  # run it. Only `false`, which this job can produce only by running
+  # the filter to completion, skips the lane.
   check_paths:
     name: "Check paths"
     runs-on: [self-hosted, static]
@@ -83,6 +88,11 @@ jobs:
           # that run them and .pre-commit-config.yaml all change the
           # verdict, and a list of inputs is a list to forget to
           # extend. Prose cannot change it, so prose is what is named.
+          # '**' does match dot-prefixed paths, so a change to only
+          # .pre-commit-config.yaml or .github/** still runs the lane:
+          # paths-filter builds every matcher with picomatch's
+          # `dot: true` (MatchOptions in src/filter.ts at the pinned
+          # SHA). Without it those would silently skip.
           filters: |
             code:
               - '**'
@@ -164,10 +174,10 @@ jobs:
   #
   # Those five seconds are clippy's, not the job's. An ephemeral VM
   # starts with no layer cache, no named volumes and no cargo registry,
-  # so each run also pulls rust:<channel>-slim, adds three components
-  # and two targets, and compiles the graph cold: minutes of I/O, which
-  # is what timeout-minutes is sized for and why the path filter above
-  # is worth having. Publishing the build image on a toolchain bump, or
+  # so each run also pulls rust:<channel>-slim, installs the components
+  # and targets the pin names, and compiles the graph cold: minutes of
+  # I/O, which is what timeout-minutes is sized for and why the path
+  # filter above is worth having. Publishing the build image on a toolchain bump, or
   # caching CARGO_HOME, is the lever if this lane ever becomes the
   # bottleneck; neither is worth its complexity at one Rust job.
   rust-check:
@@ -188,7 +198,8 @@ jobs:
     # their own branch; branch protection covers that. This mirrors
     # shakenfist/actions' docs/ci.md and pr-auto-review.yml.
     if: >-
-      needs.check_paths.outputs.code_changed != 'false'
+      !cancelled()
+      && needs.check_paths.outputs.code_changed != 'false'
       && (github.event_name != 'pull_request'
           || github.event.pull_request.head.repo.full_name == github.repository)
     # Without this a superseded run holds a VM from the expensive pool

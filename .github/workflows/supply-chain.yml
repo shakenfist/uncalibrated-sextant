@@ -56,6 +56,17 @@ on:
 # Reads the tree and reports through its check run. Nothing is written
 # back, and unlike ryll's copy this does not file an issue on a
 # scheduled failure, so it needs no issues: write.
+#
+# That makes the cron's route to a person thin, and it is the lane
+# most in need of one: it exists to notice something nobody is looking
+# for. A scheduled failure shows in the Actions tab, and GitHub mails
+# the user who last edited the cron line above; nothing else announces
+# it. That is accepted while advisory drift is rarely urgent to the
+# hour and the repository has one maintainer. Copying ryll's
+# issue-filing step, with issues: write scoped to this job, is the
+# lever if a week's silence ever costs something. A change to
+# Cargo.lock that reaches develop without a pull request is also only
+# checked by the next cron, which is the same gap at the same cadence.
 permissions:
   contents: read
 
@@ -83,11 +94,13 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      # No `arguments: --all-features`, which ryll and andris both
-      # pass. It would be a no-op here: --all-features enables the
-      # features of the crate being checked, and this crate declares
-      # none. The dependency features that do matter are written out
-      # in Cargo.toml and are in the graph either way.
+      # `arguments` is left at the action's default, which is
+      # --all-features -- the flag ryll and andris pass explicitly --
+      # so it is passed here too. It is harmless rather than
+      # meaningful: it enables the features of the crate being
+      # checked, and this crate declares none. The dependency features
+      # that do matter are written out in Cargo.toml and are in the
+      # graph either way.
       - uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2
         with:
           command: check

@@ -18,20 +18,32 @@
 # decision that nothing enforces.
 
 [graph]
-# One target, where the fleet's other crates list three host triples:
-# this crate is firmware and builds for exactly one thing. A crate
-# that enters the lockfile only for a host platform is outside the
-# graph, and so are its advisories and its licence.
-targets = [{ triple = "x86_64-unknown-uefi" }]
+# The two triples cargo is asked to build for, where the fleet's other
+# crates list three host triples. The firmware builds for UEFI, and
+# scripts/test.sh runs the unit tests on the Linux host, so anything
+# that enters the lockfile only for that build -- a dev-dependency, or
+# a dependency gated on a host cfg -- is code this project compiles
+# and runs, and its advisories and licence are in scope like any
+# other. A crate that only some other platform would pull in stays
+# outside the graph. Adding the host triple changed nothing in the
+# report when it was added (cargo-deny 0.22.2): there are no
+# dev-dependencies yet, so this is about the next one.
+targets = [
+    { triple = "x86_64-unknown-uefi" },
+    { triple = "x86_64-unknown-linux-gnu" },
+]
 
 [advisories]
 version = 2
 yanked = "deny"
 # Fail on unmaintained and unsound advisories for direct dependencies
 # only. That is cargo-deny 0.22's default; it is written out so that
-# anything added to `ignore` below does not rest on a default the
-# floating cargo-deny-action could change under it. Widening either
-# scope means re-reading the list.
+# anything added to `ignore` below does not rest on a default that a
+# cargo-deny upgrade could change under it. The action is pinned by
+# SHA in supply-chain.yml, and the image it builds pins cargo-deny
+# (0.22.2 at that SHA), so the upgrade arrives as a Renovate bump of
+# the action pin -- that is the pull request in which to re-read
+# these. Widening either scope means re-reading the list.
 #
 # Both take the scope vocabulary -- none, workspace, transitive, all.
 # `unsound` is not the lint-level key of the same name that took
@@ -41,8 +53,17 @@ yanked = "deny"
 # settles it -- `unsound: Spanned<Scope>`, default `Scope::Workspace`,
 # parsed beside `unmaintained` and nowhere near the removed-key
 # handling that `vulnerability`, `notice` and `severity-threshold` go
-# through -- and the check run on the pull request that added this file
-# reports `advisories ok` rather than a config diagnostic.
+# through.
+#
+# That is settled by running it, not only by reading it, because a
+# green `advisories ok` alone would not tell an honoured key from an
+# ignored one. Checked against cargo-deny 0.22.2 on 2026-12-06: an
+# unknown key in this table (`unsownd = "workspace"`) is a hard
+# `unexpected-keys` error that fails the check, and `unsound =
+# "nonsense"` is rejected with `expected '["all", "workspace",
+# "transitive", "none"]'` -- the same diagnostic `unmaintained` gives.
+# A key cargo-deny ignored could not reject a value, so both scopes
+# here are parsed and in force.
 unmaintained = "workspace"
 unsound = "workspace"
 # Empty, and worth keeping that way. An entry needs three things: the
@@ -72,6 +93,12 @@ allow = [
     # the MIT on the other side of the OR.
     "Unicode-3.0",
 ]
+# Raised from cargo-deny's default of 0.8 to the fleet's 0.93, the
+# value ryll and andris carry; ryll's deny.toml, where it started,
+# records no reasoning for the exact number. What a higher threshold
+# buys is that a licence text which only approximately matches a known
+# licence is reported as unidentified, to be read by a person, rather
+# than assumed to be the licence it resembles.
 confidence-threshold = 0.93
 
 # ucs2 is MPL-2.0, and reaches the firmware through uefi, which uses
@@ -104,16 +131,19 @@ exceptions = [
 # worth failing a pull request over, which is what warn says.
 multiple-versions = "warn"
 highlight = "all"
-# allow, not deny, and the reason is the git dependency. A git source
+# warn, not deny, and the reason is the git dependency. A git source
 # carries no version requirement, so shakenfist-visual-digest's
 # VersionReq is `*` and cargo-deny reports it as a wildcard; `deny`
-# fails on it (measured, cargo-deny 0.22.3). The pin is a rev, which
-# is tighter than any version requirement could be, so the finding is
-# noise -- but the cost of allowing it is real and worth writing down:
-# a literal `foo = "*"` on a crates.io dependency would pass here too.
-# What covers that is `[sources]` below, which allows exactly one git
-# origin, and review of Cargo.toml.
-wildcards = "allow"
+# fails on it (measured, cargo-deny 0.22.2 and 0.22.3). The pin is a
+# rev, which is tighter than any version requirement could be, so the
+# finding is noise -- but the cost of not failing on it is real and
+# worth writing down: a literal `foo = "*"` on a crates.io dependency
+# would pass here too. warn rather than allow keeps that one visible:
+# it passes, but it prints in the job log beside the git dependency's
+# known line instead of not at all. What stops it is `[sources]`
+# below, which allows exactly one git origin, and review of
+# Cargo.toml.
+wildcards = "warn"
 
 [sources]
 unknown-registry = "deny"

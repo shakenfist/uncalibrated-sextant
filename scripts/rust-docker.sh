@@ -18,33 +18,43 @@
 # entry in renovate.json, added with this script: without it, moving
 # the version out of the Dockerfile's `FROM rust:1.88-slim` -- which
 # Renovate's dockerfile manager did read -- would have left the pin
-# watched by nothing. The tag carries the version for a reason:
-# ensure_image builds only when the tag is missing, so a tag that did
-# not move would leave anyone who built the image before a bump still
-# running the old toolchain's image. rustup papers over that -- it
-# downloads the newly pinned toolchain inside every container and --rm
+# watched by nothing.
+#
+# The tag has to move whenever the image's inputs do, because
+# ensure_image builds only when the tag is missing: a tag that did not
+# move would leave anyone who built the image before the change
+# running the old one. rustup papers over a stale toolchain -- it
+# downloads what the pin names inside every container and --rm
 # discards it again -- so the symptom is a few hundred megabytes of
 # download per cargo command rather than a build failure, which is how
-# it went unnoticed.
+# it went unnoticed. The inputs are the two files the build reads, the
+# Dockerfile and rust-toolchain.toml, so the tag carries a hash of
+# both: a component added to the pin or a change to the Dockerfile
+# rebuilds exactly as a version bump does. The channel stays in the
+# tag ahead of the hash so that `docker image ls` says which toolchain
+# an image holds.
 #
 # The file is tested for before it is read so that the error below is
 # the one a developer sees: this runs at source time under the callers'
-# `set -e`, where a failing command substitution would abort the script
-# with sed's message instead. The pattern tolerates the spacing and the
-# trailing comment that TOML allows, and head -n 1 keeps a second
-# `channel` line from producing a two-line image tag.
+# `set -euo pipefail`, where a failing command substitution would abort
+# the script with the failing command's message, or with none. awk
+# stops at the first `channel` line itself rather than being cut off
+# by a `head` downstream, which under pipefail could kill it with
+# SIGPIPE and abort the caller silently. Splitting on the quotes
+# tolerates the spacing and the trailing comment that TOML allows.
 if [ ! -f "$REPO_ROOT/rust-toolchain.toml" ]; then
     echo "rust-docker.sh: $REPO_ROOT/rust-toolchain.toml does not exist" >&2
     exit 1
 fi
-RUST_VERSION="$(sed -n \
-    's/^[[:space:]]*channel[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' \
-    "$REPO_ROOT/rust-toolchain.toml" | head -n 1)"
+RUST_VERSION="$(awk -F'"' '/^[[:space:]]*channel[[:space:]]*=/ { print $2; exit }' \
+    "$REPO_ROOT/rust-toolchain.toml")"
 if [ -z "$RUST_VERSION" ]; then
     echo "rust-docker.sh: no channel found in $REPO_ROOT/rust-toolchain.toml" >&2
     exit 1
 fi
-IMAGE_TAG="uncalibrated-sextant-build:${RUST_VERSION}"
+IMAGE_INPUTS_HASH="$(cat "$REPO_ROOT/Dockerfile" "$REPO_ROOT/rust-toolchain.toml" \
+    | sha256sum | cut -c1-12)"
+IMAGE_TAG="uncalibrated-sextant-build:${RUST_VERSION}-${IMAGE_INPUTS_HASH}"
 TARGET_VOLUME="uncalibrated-sextant-target"
 CARGO_VOLUME="uncalibrated-sextant-cargo"
 RUST_UID="$(id -u)"

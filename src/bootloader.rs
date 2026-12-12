@@ -38,7 +38,9 @@ use shakenfist_visual_digest::ChannelHashes;
 
 use crate::event::{BootloaderChoice, Event, RingBuffer};
 use crate::renderer::Renderer;
-use crate::scene::{poll_key, stall, DigestRefresher, PACE_LINE_MS, POLL_MS};
+use crate::scene::{
+    poll_key, reset_and_park, shutdown, stall, DigestRefresher, PACE_LINE_MS, POLL_MS,
+};
 
 /// Maximum length of the paste capture buffer in bytes.
 ///
@@ -86,8 +88,9 @@ const WRONG_PASTE_LIMIT: u32 = 3;
 /// Outcome of `bootloader::run`.
 ///
 /// Only one variant: the success path that returns control to the
-/// caller. The Abort and Timeout terminal paths call
-/// `uefi::runtime::reset` directly inside `run`, so they never return.
+/// caller. The Abort and Timeout terminal paths end the run inside
+/// `run` via `scene::reset_and_park`, which is `-> !`, so they never
+/// return.
 pub enum BootloaderOutcome {
     /// Operator pasted the correct payload. Caller continues the boot
     /// sequence at `next_row`.
@@ -150,7 +153,8 @@ struct BootloaderScene<'a> {
 /// captures and validates a paste against `PASTE_TARGET`. On success,
 /// returns `BootloaderOutcome::Continue { next_row }`. On Abort or
 /// timeout / wrong-paste-cap-reached, terminates the run via
-/// `uefi::runtime::reset` and never returns to the caller.
+/// `scene::reset_and_park` (COLD and SHUTDOWN respectively) and never
+/// returns to the caller.
 pub fn run(
     renderer: &mut Renderer,
     ring: &mut RingBuffer<256>,
@@ -397,11 +401,7 @@ impl<'a> BootloaderScene<'a> {
                     // for the killed run — it would only appear if
                     // the run somehow survived to drain. The next
                     // run's drain starts fresh anyway.
-                    uefi::runtime::reset(
-                        uefi::runtime::ResetType::COLD,
-                        uefi::Status::SUCCESS,
-                        None,
-                    );
+                    reset_and_park(uefi::runtime::ResetType::COLD)
                 }
             }
         }
@@ -705,7 +705,7 @@ impl<'a> BootloaderScene<'a> {
     /// Timeout path: emit `BootloaderTimeout`, clear the scene
     /// region, run the visible 30-to-0 countdown with in-place digit
     /// updates, render the error halt line, stall `ERROR_HALT_MS`,
-    /// then ACPI-shutdown via `uefi::runtime::reset`. Diverges.
+    /// then ACPI-shutdown via `scene::shutdown`. Diverges.
     fn run_timeout(&mut self) -> ! {
         // Guard against a future bump of TIMEOUT_COUNTDOWN_S past two
         // digits: the countdown renders into exactly two fixed cells, so
@@ -778,11 +778,7 @@ impl<'a> BootloaderScene<'a> {
         self.refresh();
         stall(self.clock_ms, ERROR_HALT_MS);
 
-        uefi::runtime::reset(
-            uefi::runtime::ResetType::SHUTDOWN,
-            uefi::Status::SUCCESS,
-            None,
-        )
+        shutdown()
     }
 }
 

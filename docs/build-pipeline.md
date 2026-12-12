@@ -91,6 +91,18 @@ an unannounced minor bump moves everything at once; bumps are taken
 deliberately, one at a time, through Renovate. `Cargo.toml` carries the
 same note beside the dependency.
 
+0.42 is the worked example of why that matters. It changed
+`uefi::runtime::reset` from returning `!` to returning `()`, which the
+compiler reports only at call sites that used the call as a tail
+expression -- two of the firmware's three terminal paths. The third,
+the bootloader's Abort cold reset, called it as a statement and so
+compiled unchanged while quietly losing its divergence. The fix was
+`scene::reset_and_park(kind) -> !`, which all three sites now share;
+see [ARCHITECTURE.md](../ARCHITECTURE.md). The lesson for the next
+bump is that a type change in a `!`-returning firmware primitive is
+not fully reported by the build, and the call sites have to be
+enumerated by hand.
+
 Three features are enabled, and `global_allocator` is not decoration.
 `alloc` brings only the crate's heap-aware API surface; it is
 `global_allocator` that installs an allocator backed by UEFI boot

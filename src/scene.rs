@@ -48,6 +48,27 @@ fn read_tsc() -> u64 {
     unsafe { _rdtsc() }
 }
 
+/// ACPI-shutdown the machine and never return.
+///
+/// `uefi::runtime::reset` returned `!` up to uefi 0.41 and returns `()`
+/// from 0.42, so callers that must diverge cannot use it as a tail
+/// expression any more. Firmware that honours SHUTDOWN never gets past the
+/// call; if it does not, park the CPU with `hlt` rather than busy-spinning a
+/// core, and keep the type `!` so callers do not have to invent a return.
+pub(crate) fn shutdown() -> ! {
+    uefi::runtime::reset(
+        uefi::runtime::ResetType::SHUTDOWN,
+        uefi::Status::SUCCESS,
+        None,
+    );
+    loop {
+        // SAFETY: `hlt` touches no memory and clobbers no registers; it
+        // only idles the CPU until the next interrupt. Available on any
+        // x86-64 target (UEFI only runs on x86-64 in this project).
+        unsafe { core::arch::asm!("hlt", options(nomem, nostack)) };
+    }
+}
+
 /// Per-call timing statistics for `DigestRefresher::refresh`.
 ///
 /// Accumulated across every call during a boot run and emitted as a
@@ -518,11 +539,7 @@ impl Scene {
             self.digest_refresher.ticks_per_ms,
         );
 
-        uefi::runtime::reset(
-            uefi::runtime::ResetType::SHUTDOWN,
-            uefi::Status::SUCCESS,
-            None,
-        )
+        shutdown()
     }
 
     // ----------------------------------------------------------------

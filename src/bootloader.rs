@@ -38,7 +38,7 @@ use shakenfist_visual_digest::ChannelHashes;
 
 use crate::event::{BootloaderChoice, Event, RingBuffer};
 use crate::renderer::Renderer;
-use crate::scene::{poll_key, stall, DigestRefresher, PACE_LINE_MS, POLL_MS};
+use crate::scene::{poll_key, shutdown, stall, DigestRefresher, PACE_LINE_MS, POLL_MS};
 
 /// Maximum length of the paste capture buffer in bytes.
 ///
@@ -778,11 +778,7 @@ impl<'a> BootloaderScene<'a> {
         self.refresh();
         stall(self.clock_ms, ERROR_HALT_MS);
 
-        uefi::runtime::reset(
-            uefi::runtime::ResetType::SHUTDOWN,
-            uefi::Status::SUCCESS,
-            None,
-        )
+        shutdown()
     }
 }
 

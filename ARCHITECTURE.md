@@ -12,9 +12,9 @@ compiled `.efi` binary lands in a named Docker volume
 helpers, writes a startup banner and the available GOP modes to
 serial, constructs the GOP renderer (see below), and hands off to the
 scene state machine, which owns every keypress from there on and ends
-the run by calling `uefi::runtime::reset` with `ResetType::SHUTDOWN`
-so QEMU receives an ACPI shutdown signal and exits cleanly without
-operator intervention.
+the run through `scene::shutdown`, which issues a `ResetType::SHUTDOWN`
+reset so QEMU receives an ACPI shutdown signal and exits cleanly
+without operator intervention.
 
 Why that pipeline is shaped the way it is -- the Docker-only build,
 the exact crate pin, the plain-FAT ESP image, unconditional KVM, and
@@ -166,14 +166,24 @@ SC-28(1) Secret hardening: DISABLED BY CONFIGURATION`, each paced at
 Retry, animated `Retrying decryption` dot leader (eight dots, 200 ms
 each), clear-and-re-render the prompt in place with an attempt counter
 `(attempt N)`, plus a sticky nudge after five retries; (4) on Abort,
-cold-reset via `uefi::runtime::reset(ResetType::COLD, ...)` — the
-call is `-> !`; (5) on Ignore, blob screen rendering then paste
+cold-reset via `scene::reset_and_park(ResetType::COLD)` — that helper
+is `-> !`; (5) on Ignore, blob screen rendering then paste
 capture into a fixed `[u8; 64]` buffer; (6) on correct paste, clear
 the scene region, render `Booting...`, stall `BOOT_PAUSE_MS`, return
 `Continue { next_row }`; (7) on wrong-paste-cap-reached or
 silent-wait-elapsed, visible 30 s countdown (in-place two-digit
 update per tick) then `BOOTLOADER UNRECOVERABLE. SHUTTING DOWN.`
-halt, then `uefi::runtime::reset(ResetType::SHUTDOWN, ...)`.
+halt, then `scene::shutdown()`.
+
+Every terminal path -- Abort, bootloader timeout, and the parking
+screen's exit -- goes through `scene::reset_and_park(kind)`, which
+issues the reset and then parks the CPU in a `hlt` loop if the
+firmware returns instead of acting on it. `scene::shutdown()` is the
+`ResetType::SHUTDOWN` wrapper the two normal exits use. The helper
+exists because `uefi::runtime::reset` returns `()`, so divergence has
+to come from the park rather than from the call's type; routing all
+three sites through one `-> !` function is what keeps the compiler,
+not a reader, responsible for the invariant.
 
 Two independent counters live in the state struct:
 `prompt_attempt` (1-indexed count of times the R/I/A prompt has
@@ -256,7 +266,7 @@ its entry point. `drain` walks the scene's ring buffer with
 `RingBuffer::iter` and writes one CRLF-terminated line per event
 (`t=<ms> type=<keypress|line|transition> ...`) with stable
 lowercase tags so a future Ryll-side parser can match literally. The
-drain is called immediately before `uefi::runtime::reset`, so it
+drain is called immediately before `scene::shutdown`, so it
 fires only after the operator has advanced past the parking screen.
 If no Serial protocol is present (e.g. QEMU invoked without a
 `-serial` backend), both writers are silent no-ops and the scene

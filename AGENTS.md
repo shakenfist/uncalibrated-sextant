@@ -186,8 +186,9 @@ rather than a workaround.** A function over 75 lines fails clippy's
 reason = "...")]`, never `#[allow]`, so that shortening it later
 retires the exemption. A source file over 1,500 lines must have an
 entry in `tools/source-size-baseline`, raised by hand in the pull
-request that grows it. `tools/source-size-ratchet.py` is a byte-for-byte
-copy from shakenfist/development and must not be edited here. See
+request that grows it. `tools/source-size-ratchet.py` also carries a
+comment-block ratchet, not adopted here, and is a byte-for-byte copy
+from shakenfist/development that must not be edited here. See
 [docs/size-discipline.md](docs/size-discipline.md) for the thresholds,
 how they were measured, and why.
 

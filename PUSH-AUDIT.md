@@ -223,10 +223,12 @@ copy lives in shakenfist/development at
 <!-- shared-block-end -->
 
 !!! note "In this project"
-    The ratchet is not adopted here: there is no baseline of oversize
-    files and no hook counting them, and whole-file human review is
-    not tracked either, so both halves of the block are the push
-    auditor's to apply by hand. Nothing is over 1,500 lines today.
+    The length ratchet is adopted: `tools/source-size-baseline` exists
+    and the `source-size-ratchet` hook enforces it. The comment-block
+    half of the same script is not (no `tools/comment-block-baseline`),
+    and whole-file human review is not tracked, so those halves of the
+    block are the push auditor's to apply by hand. Nothing is over
+    1,500 lines today.
     `src/scene.rs` is past 1,100 and `src/bootloader.rs` just over
     800, so a branch that grows either is a finding to raise however
     small its own addition, and a branch that would carry one across

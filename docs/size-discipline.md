@@ -59,6 +59,24 @@ Shrinking a file by deleting its comments is not one of the honest
 fixes. The baseline exists so that a long file's length is visible
 without anyone having to delete rationale to get under a line.
 
+### The comment block pass
+
+The same script runs a second ratchet over runs of consecutive line
+comments longer than 15 lines, measured per file as a (total, longest)
+pair. Its scope is wider than the length pass: `.yaml`, `.yml`, `.toml`,
+`.cfg` and `.bash` are read as well as source files. Its baseline is
+`tools/comment-block-baseline` and its exclusions are
+`tools/comment-block-exclude`; `--report` lists every oversize block
+without enforcing anything, and `--init [both|comments|length]` writes
+the named baseline.
+
+**This repository has not adopted the comment pass.** There is no
+`tools/comment-block-baseline`, so the script only prints how many
+oversize blocks exist and passes; that note is expected output. Adoption
+means `--init comments` and committing the result, and would need entries
+for at least the 21-line header in `.pre-commit-config.yaml`. It is left
+for a deliberate change rather than bundled into a re-sync of the script.
+
 ## The function length lint
 
 `too_many_lines = "warn"` sits in `[lints.clippy]` in `Cargo.toml`,

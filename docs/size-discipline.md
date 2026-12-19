@@ -72,16 +72,17 @@ the named baseline.
 
 **This repository enforces the comment pass.**
 `tools/comment-block-baseline` was written with `--init comments` from
-the tree as it stood on adoption: 24 blocks in 15 files, a starting
+the tree as it stood on adoption: 21 blocks in 13 files, a starting
 point rather than an endorsement. Lengthening one of those blocks, or
 adding a new one over 15 lines, fails the `source-size-ratchet` hook
 until its entry is raised by hand, with the reason in the pull request
 description. Shrinking needs no edit: `--update` lowers the entries.
-There is no `tools/comment-block-exclude`, because every oversize block
-is hand-written today. The generated headers in `src/probes.rs` and
-`src/logo.rs` are well under 15 lines; if a vendor script ever emits a
-longer one, the fix is a pattern in `tools/comment-block-exclude`, not a
-baseline entry.
+`tools/comment-block-exclude` holds the byte-identical copies of
+shakenfist/development templates, whose comments can only change in
+the template. Every other oversize block is hand-written today. The
+generated headers in `src/probes.rs` and `src/logo.rs` are well under
+15 lines; if a vendor script ever emits a longer one, the fix is a
+pattern in `tools/comment-block-exclude`, not a baseline entry.
 
 ## The function length lint
 

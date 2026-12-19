@@ -3,17 +3,17 @@
 Three checks in this repository measure growth rather than any single
 change: a ratchet on source file length, a ratchet on comment block
 length, and clippy's `too_many_lines` on function length. All exist
-because of the same blind spot. A file or a function that is too long rarely got there in
-one pull request. It grows a few dozen lines at a time, each landing
-reviewed on its own merits, and none of them is the one that made it
-large -- so a reviewer scoped to a diff cannot see the sum, and "this
-was already huge" is not a finding against the branch in front of
-them.
+because of the same blind spot. A file or a function that is too long
+rarely got there in one pull request. It grows a few dozen lines at a
+time, each landing reviewed on its own merits, and none of them is the
+one that made it large -- so a reviewer scoped to a diff cannot see
+the sum, and "this was already huge" is not a finding against the
+branch in front of them.
 
-Both are inherited from shakenfist/development, which measures them
+They are inherited from shakenfist/development, which measures them
 across the fleet as the
 [source-size-ratchet](https://github.com/shakenfist/development/blob/main/docs/audits/source-size-ratchet.md)
-and
+(both ratchets) and
 [rust-function-length-lint](https://github.com/shakenfist/development/blob/main/docs/audits/rust-function-length-lint.md)
 consistency criteria.
 

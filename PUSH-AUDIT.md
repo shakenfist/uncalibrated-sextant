@@ -244,7 +244,10 @@ copy lives in shakenfist/development at
     half of the same script is enforced too: `tools/comment-block-baseline`
     lists every file with a block over fifteen lines, and lengthening or
     adding one fails the hook until its entry is raised by hand, so check
-    that the pull request description gives the reason. Whole-file human
+    that the pull request description gives the reason. The byte-identical
+    template copies in `tools/comment-block-exclude` are unmeasured, so
+    check by hand that any the branch edits is still identical to its
+    template. Whole-file human
     review is not tracked, so that half of the block is the push
     auditor's to apply by hand. Nothing is over 1,500 lines today.
     `src/scene.rs` is past 1,100 and `src/bootloader.rs` just over

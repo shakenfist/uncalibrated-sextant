@@ -7,7 +7,8 @@
 # comments are measured by development's own ratchet and can only be
 # changed there and re-synced, so an entry here would fail every
 # re-sync that lengthens one. A copy edited away from its template
-# is this repository's own again and belongs in the baseline.
+# is this repository's own again and belongs in the baseline; drift
+from the template is caught by development's own audit, not here.
 .github/workflows/export-repo-config.yml
 .github/workflows/pr-re-review.yml
 .github/workflows/pr-retest.yml

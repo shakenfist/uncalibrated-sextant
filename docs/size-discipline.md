@@ -78,7 +78,10 @@ adding a new one over 15 lines, fails the `source-size-ratchet` hook
 until its entry is raised by hand, with the reason in the pull request
 description. Shrinking needs no edit: `--update` lowers the entries.
 There is no `tools/comment-block-exclude`, because every oversize block
-is hand-written.
+is hand-written today. The generated headers in `src/probes.rs` and
+`src/logo.rs` are well under 15 lines; if a vendor script ever emits a
+longer one, the fix is a pattern in `tools/comment-block-exclude`, not a
+baseline entry.
 
 ## The function length lint
 

@@ -246,8 +246,7 @@ copy lives in shakenfist/development at
     adding one fails the hook until its entry is raised by hand, so check
     that the pull request description gives the reason. Whole-file human
     review is not tracked, so that half of the block is the push
-    auditor's to apply by hand. Nothing is over
-    1,500 lines today.
+    auditor's to apply by hand. Nothing is over 1,500 lines today.
     `src/scene.rs` is past 1,100 and `src/bootloader.rs` just over
     800, so a branch that grows either is a finding to raise however
     small its own addition, and a branch that would carry one across

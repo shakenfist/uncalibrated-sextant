@@ -72,7 +72,7 @@ the named baseline.
 
 **This repository enforces the comment pass.**
 `tools/comment-block-baseline` was written with `--init comments` from
-the tree as it stood on adoption: 21 blocks in 13 files, a starting
+the tree as it stood on adoption, a starting
 point rather than an endorsement. Lengthening one of those blocks, or
 adding a new one over 15 lines, fails the `source-size-ratchet` hook
 until its entry is raised by hand, with the reason in the pull request
@@ -159,7 +159,9 @@ that nothing needed raising.
 
 None judges whether the code is well shaped. The ratchet does not
 ask anyone to split a baselined file, and the lint does not ask anyone
-to split an exempted function; the policy half of that argument --
+to split an exempted function, and the comment ratchet does not ask
+anyone to cut a baselined block (the fix for an oversize block is a
+raised entry with a reason, never deleted rationale); the policy half of that argument --
 what a reviewer should ask of a long file, and why splitting at a line
 number rather than a seam is worse than not splitting at all -- is
 shakenfist/development's

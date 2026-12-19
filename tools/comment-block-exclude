@@ -1,14 +1,15 @@
 # Tracked source whose comment blocks the comment pass of
 # tools/source-size-ratchet.py does not measure. One fnmatch glob per
-# line, anchored at the repository root, in the format of
-# tools/source-size-exclude; each group says why.
+# line, anchored at the repository root, in the format the
+# tools/source-size-ratchet.py docstring gives for the length pass's
+# exclude file; each group says why.
 
-# Byte-identical copies of shakenfist/development templates. Their
-# comments are measured by development's own ratchet and can only be
-# changed there and re-synced, so an entry here would fail every
-# re-sync that lengthens one. A copy edited away from its template
+# Byte-identical copies of templates under shakenfist/development's
+# templates/ directory. Their comments are measured by development's
+# own ratchet and can only be changed there and re-synced, so an entry
+# here would fail every re-sync that lengthens one. A copy edited away from its template
 # is this repository's own again and belongs in the baseline; drift
-from the template is caught by development's own audit, not here.
+# from the template is caught by development's own audit, not here.
 .github/workflows/export-repo-config.yml
 .github/workflows/pr-re-review.yml
 .github/workflows/pr-retest.yml

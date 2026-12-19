@@ -71,15 +71,21 @@ without enforcing anything, and `--init [both|comments|length]` writes
 the named baseline.
 
 **This repository enforces the comment pass.**
-`tools/comment-block-baseline` was written with `--init comments` from
-the tree as it stood on adoption, a starting
-point rather than an endorsement. Lengthening one of those blocks, or
-adding a new one over 15 lines, fails the `source-size-ratchet` hook
-until its entry is raised by hand, with the reason in the pull request
-description. A diff that adds no comment line can still fail: deleting
-the code between two blocks merges them, and the merged block is
-measured as one. The fix is the same hand edit, or re-separating the
-blocks. Shrinking needs no edit: `--update` lowers the entries.
+`tools/comment-block-baseline` was written with `--init comments`
+from the tree as it stood on adoption, a starting point rather than an
+endorsement. Lengthening one of those blocks, or adding a new one over
+15 lines, fails the `source-size-ratchet` hook until its entry is
+raised by hand, with the reason in the pull request description.
+
+Two things merge blocks, so a diff that looks small can fail. A blank
+line does not separate blocks: comment paragraphs with only blank
+lines between them are measured as one, which is why `src/event.rs`
+is baselined at 21 though no paragraph in it exceeds 16 lines. And a
+diff that adds no comment line can still fail, because deleting the
+code between two blocks merges them. The fix is the same hand edit,
+or re-separating the blocks with code. Shrinking needs no edit:
+`--update` lowers the entries.
+
 `tools/comment-block-exclude` holds the byte-identical copies of
 shakenfist/development templates, whose comments can only change in
 the template. Every other oversize block is hand-written today. The
@@ -157,14 +163,14 @@ that nothing needed raising.
 
 ## What none of these checks do
 
-None judges whether the code is well shaped. The ratchet does not
-ask anyone to split a baselined file, and the lint does not ask anyone
-to split an exempted function, and the comment ratchet does not ask
-anyone to cut a baselined block (the fix for an oversize block is a
-raised entry with a reason, never deleted rationale); the policy half of that argument --
-what a reviewer should ask of a long file, and why splitting at a line
-number rather than a seam is worse than not splitting at all -- is
-shakenfist/development's
+None of them judges whether the code is well shaped. The ratchet
+does not ask anyone to split a baselined file. The lint does not ask
+anyone to split an exempted function. The comment ratchet does not
+ask anyone to cut a baselined block; the fix for an oversize block is
+a raised entry with a reason, never deleted rationale. The policy
+half of that argument -- what a reviewer should ask of a long file,
+and why splitting at a line number rather than a seam is worse than
+not splitting at all -- is shakenfist/development's
 [source-file-size shared block](https://github.com/shakenfist/development/blob/main/templates/shared-blocks/source-file-size.md).
 These checks only make growth a decision somebody writes down
 instead of a drift nobody sees.

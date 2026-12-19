@@ -187,11 +187,12 @@ reason = "...")]`, never `#[allow]`, so that shortening it later
 retires the exemption. A source file over 1,500 lines must have an
 entry in `tools/source-size-baseline`, raised by hand in the pull
 request that grows it. `tools/source-size-ratchet.py` also ratchets
-comment blocks over fifteen lines against `tools/comment-block-baseline`:
-lengthening or adding one fails the hook until its entry is raised by
-hand. The script is a byte-for-byte copy from shakenfist/development
-and must not be edited here. See [docs/size-discipline.md](docs/size-discipline.md)
-for the thresholds, how they were measured, and why.
+comment blocks over fifteen lines against
+`tools/comment-block-baseline`: lengthening or adding one fails the
+hook until its entry is raised by hand. The script is a byte-for-byte copy from shakenfist/development
+and must not be edited here. See
+[docs/size-discipline.md](docs/size-discipline.md) for the thresholds,
+how they were measured, and why.
 
 ## Design principles to respect
 

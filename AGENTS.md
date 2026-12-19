@@ -180,7 +180,7 @@ followed by every label that is declared. The list is deliberately
 restricted to labels in use, so a typo or a retired image fails
 locally instead of queueing a job for a runner that never comes.
 
-**Two size checks measure growth, and both want a deliberate edit
+**Three size checks measure growth, and each wants a deliberate edit
 rather than a workaround.** A function over 75 lines fails clippy's
 `too_many_lines`; exempt it with `#[expect(clippy::too_many_lines,
 reason = "...")]`, never `#[allow]`, so that shortening it later

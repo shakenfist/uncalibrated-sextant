@@ -1,9 +1,9 @@
 # Size discipline
 
-Two checks in this repository measure growth rather than any single
-change: a ratchet on source file length, and clippy's
-`too_many_lines` on function length. Both exist because of the same
-blind spot. A file or a function that is too long rarely got there in
+Three checks in this repository measure growth rather than any single
+change: a ratchet on source file length, a ratchet on comment block
+length, and clippy's `too_many_lines` on function length. All exist
+because of the same blind spot. A file or a function that is too long rarely got there in
 one pull request. It grows a few dozen lines at a time, each landing
 reviewed on its own merits, and none of them is the one that made it
 large -- so a reviewer scoped to a diff cannot see the sum, and "this
@@ -76,7 +76,10 @@ the tree as it stood on adoption: 21 blocks in 13 files, a starting
 point rather than an endorsement. Lengthening one of those blocks, or
 adding a new one over 15 lines, fails the `source-size-ratchet` hook
 until its entry is raised by hand, with the reason in the pull request
-description. Shrinking needs no edit: `--update` lowers the entries.
+description. A diff that adds no comment line can still fail: deleting
+the code between two blocks merges them, and the merged block is
+measured as one. The fix is the same hand edit, or re-separating the
+blocks. Shrinking needs no edit: `--update` lowers the entries.
 `tools/comment-block-exclude` holds the byte-identical copies of
 shakenfist/development templates, whose comments can only change in
 the template. Every other oversize block is hand-written today. The
@@ -152,14 +155,14 @@ adopter taking both at once should expect to raise baseline entries
 for the prose. Here the two files are far enough under 1,500 lines
 that nothing needed raising.
 
-## What neither check does
+## What none of these checks do
 
-Neither judges whether the code is well shaped. The ratchet does not
+None judges whether the code is well shaped. The ratchet does not
 ask anyone to split a baselined file, and the lint does not ask anyone
 to split an exempted function; the policy half of that argument --
 what a reviewer should ask of a long file, and why splitting at a line
 number rather than a seam is worse than not splitting at all -- is
 shakenfist/development's
 [source-file-size shared block](https://github.com/shakenfist/development/blob/main/templates/shared-blocks/source-file-size.md).
-These two checks only make growth a decision somebody writes down
+These checks only make growth a decision somebody writes down
 instead of a drift nobody sees.

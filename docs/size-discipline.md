@@ -70,12 +70,15 @@ pair. Its scope is wider than the length pass: `.yaml`, `.yml`, `.toml`,
 without enforcing anything, and `--init [both|comments|length]` writes
 the named baseline.
 
-**This repository has not adopted the comment pass.** There is no
-`tools/comment-block-baseline`, so the script only prints how many
-oversize blocks exist and passes; that note is expected output. Adoption
-means `--init comments` and committing the result, and would need entries
-for at least the 21-line header in `.pre-commit-config.yaml`. It is left
-for a deliberate change rather than bundled into a re-sync of the script.
+**This repository enforces the comment pass.**
+`tools/comment-block-baseline` was written with `--init comments` from
+the tree as it stood on adoption: 24 blocks in 15 files, a starting
+point rather than an endorsement. Lengthening one of those blocks, or
+adding a new one over 15 lines, fails the `source-size-ratchet` hook
+until its entry is raised by hand, with the reason in the pull request
+description. Shrinking needs no edit: `--update` lowers the entries.
+There is no `tools/comment-block-exclude`, because every oversize block
+is hand-written.
 
 ## The function length lint
 

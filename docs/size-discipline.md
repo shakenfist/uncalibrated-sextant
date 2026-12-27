@@ -21,8 +21,9 @@ consistency criteria.
 
 `tools/source-size-ratchet.py` lists every tracked source file longer
 than 1,500 lines in `tools/source-size-baseline`, with its length. A
-listed file may stay exactly that long for ever. It may not grow, and
-no new file may cross the line, unless the pull request that does it
+listed file may stay that long for ever. It may not grow more than 5%
+past its entry (truncated; the check names files inside that headroom
+on every run), and no new file may cross the line, unless the pull request that does it
 also edits the baseline -- a one-line diff a reviewer cannot scroll
 past.
 

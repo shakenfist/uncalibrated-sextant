@@ -280,6 +280,15 @@ lives in shakenfist/development at
   about startup or configuration, needs none of this.
 <!-- shared-block-end -->
 
+!!! note "In this project"
+    This is a `no_std` UEFI binary with no logger, requests or
+    connections. The subject is the `RingBuffer` of `Event` variants and
+    the `t=<ms> type=<tag> key=value` lines `serial::drain` writes. The
+    "structured fields" are those stable tags, which Ryll parses
+    literally, so a new variant reuses the field names existing ones
+    use. "Never log a whole object" is why `Event::PasteReceived` carries
+    `len` and `correct` rather than the pasted bytes.
+
 <!-- shared-block: plan-references-in-code v1 -->
 Plan references in code (shared block; do not edit -- the
 canonical copy lives in shakenfist/development at
@@ -427,6 +436,13 @@ canonical copy lives in shakenfist/development at
 - This does not apply to a repository whose product is its tooling,
   or to tests which sit outside a Python package.
 <!-- shared-block-end -->
+
+!!! note "In this project"
+    There is no Python package and no `tests/` tree, and `cargo test`
+    runs no tests, so the directory rule does not bite today. What
+    still applies: a new check of our own scripts or workflows is
+    tooling, not product, and shipped artefacts (the ESP assembly, the
+    vendoring output committed into `src/`) are product.
 
 <!-- shared-block: evidence-controls v1 -->
 Evidence discipline (shared block; do not edit -- the canonical

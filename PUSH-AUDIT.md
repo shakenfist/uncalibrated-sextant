@@ -20,6 +20,35 @@ parallel.
 The management session reviews all findings, fixes any issues, and
 confirms the push.
 
+<!-- shared-block: audit-range-rule v1 -->
+Audit range (shared block; do not edit -- the canonical copy lives
+in shakenfist/development at
+`templates/shared-blocks/audit-range-rule.md`):
+
+- Fetch first. The default range runs from the remote-tracking
+  default branch to `HEAD`, with three dots. Never diff against a
+  local branch: a stale one silently adds other people's work to the
+  audit.
+- Write each command's range as
+  `"${AUDIT_RANGE:-origin/<default-branch>...HEAD}"`, with this
+  repository's default branch spelled out. A bare `$AUDIT_RANGE`
+  that is unset leaves `git diff` comparing the working tree with
+  the index, which is empty on a clean checkout, so every check
+  passes over nothing.
+- Work that has already landed is outside the default range. Audit
+  it from its recorded landings: `<sha>^1..<sha>` for a merge
+  commit, `<first>^..<last>` for commits that landed directly. Read
+  several landings one at a time and pool the findings, or read the
+  union of their diffs. Never use one span from the first landing to
+  the last: it also holds unrelated work.
+- A sub-agent's shell inherits nothing. Give every reviewer the
+  resolved range, or a patch file made from it, including when
+  another document sends a reviewer to a brief in this file.
+- Every review reports the insertions and deletions it read. An
+  empty diff, or totals that do not match the range, means the work
+  was not audited, not that it passed.
+<!-- shared-block-end -->
+
 **Note:** The `tools/audit/wave1.sh` and
 `tools/audit/wave2-mechanical.sh` scripts referenced below need to
 be created for this repo. Adapt them from
@@ -74,8 +103,10 @@ questions need a sub-agent to read code:
 
 **Brief for sub-agent (only if wave 1 passes):**
 
-Check `git diff <base>...HEAD` for adherence to project conventions
-in `AGENTS.md`:
+Check
+`git diff "${AUDIT_RANGE:-origin/develop...HEAD}"`
+(the management session replaces that expression with the resolved range)
+for adherence to project conventions in `AGENTS.md`:
 
 - `no_std` discipline: no accidental `std::` imports, no allocations
   outside the documented allocator region, no floating-point use
@@ -133,7 +164,9 @@ The mechanical script already extracted TODO/FIXME comments, new
 `#[allow(dead_code)]`, `unsafe{}` blocks, and unwrap/expect lists.
 Take that report as input.
 
-Add the judgment-level review on the diff (`git diff <base>...HEAD`):
+Add the judgment-level review on the diff
+(`git diff "${AUDIT_RANGE:-origin/develop...HEAD}"`;
+the management session replaces that expression with the resolved range):
 
 - **Duplicated code:** Are there significant blocks of duplicated
   logic? Look for copy-paste patterns across scene handlers or
@@ -412,7 +445,10 @@ blocking/advisory tag.
 
 **Brief for sub-agent:**
 
-Review the diff (`git diff <base>...HEAD`) for test coverage:
+Review the diff
+(`git diff "${AUDIT_RANGE:-origin/develop...HEAD}"`;
+the management session replaces that expression with the resolved range)
+for test coverage:
 
 - Does every new host-testable function have test coverage?
 - For target-side code (UEFI-only), is there a scripted QEMU/OVMF
@@ -690,8 +726,10 @@ is a valid answer.
 
 **Brief for sub-agent:**
 
-Security review of the diff (`git diff <base>...HEAD`). This
-requires careful judgment — read the actual code, not just the
+Security review of the diff
+(`git diff "${AUDIT_RANGE:-origin/develop...HEAD}"`;
+the management session replaces that expression with the resolved range).
+This requires careful judgment — read the actual code, not just the
 diff summary.
 
 Our threat model is narrower than a normal networked service:

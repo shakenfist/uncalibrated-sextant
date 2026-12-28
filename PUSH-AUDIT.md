@@ -321,6 +321,19 @@ copy lives in shakenfist/development at
   a marker whose reason is only brevity or convenience, is a finding.
 <!-- shared-block-end -->
 
+!!! note "In this project"
+    Five Python programs already sit in shell heredocs:
+    `scripts/digest-payload-smoke.sh` (three, the largest a QR/TLV
+    decoder of about 300 lines), `scripts/screenshot.sh` and
+    `scripts/screenshot-modes.sh`. They predate this block and carry
+    no marker. Treat them as backlog: raise a finding only when a
+    branch adds a heredoc program or grows one of these, not for
+    leaving them as they are. Extracting them to files that take
+    arguments is the intended end state and wants its own change,
+    since `digest-payload-smoke.sh` is the digest oracle and needs a
+    verification run. The one-expression availability probe
+    `python3 -c 'import PIL'` is not a program and is not a finding.
+
 <!-- shared-block: plan-references-in-code v1 -->
 Plan references in code (shared block; do not edit -- the
 canonical copy lives in shakenfist/development at

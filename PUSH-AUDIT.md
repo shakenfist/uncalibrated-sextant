@@ -20,12 +20,42 @@ parallel.
 The management session reviews all findings, fixes any issues, and
 confirms the push.
 
+<!-- shared-block: audit-range-rule v1 -->
+Audit range (shared block; do not edit -- the canonical copy lives
+in shakenfist/development at
+`templates/shared-blocks/audit-range-rule.md`):
+
+- Fetch first. The default range runs from the remote-tracking
+  default branch to `HEAD`, with three dots. Never diff against a
+  local branch: a stale one silently adds other people's work to the
+  audit.
+- Write each command's range as
+  `"${AUDIT_RANGE:-origin/<default-branch>...HEAD}"`, with this
+  repository's default branch spelled out. A bare `$AUDIT_RANGE`
+  that is unset leaves `git diff` comparing the working tree with
+  the index, which is empty on a clean checkout, so every check
+  passes over nothing.
+- Work that has already landed is outside the default range. Audit
+  it from its recorded landings: `<sha>^1..<sha>` for a merge
+  commit, `<first>^..<last>` for commits that landed directly. Read
+  several landings one at a time and pool the findings, or read the
+  union of their diffs. Never use one span from the first landing to
+  the last: it also holds unrelated work.
+- A sub-agent's shell inherits nothing. Give every reviewer the
+  resolved range, or a patch file made from it, including when
+  another document sends a reviewer to a brief in this file.
+- Every review reports the insertions and deletions it read. An
+  empty diff, or totals that do not match the range, means the work
+  was not audited, not that it passed.
+<!-- shared-block-end -->
+
 **Note:** The `tools/audit/wave1.sh` and
 `tools/audit/wave2-mechanical.sh` scripts referenced below need to
 be created for this repo. Adapt them from
 `shakenfist/ryll/tools/audit/` as a starting point; the mechanical
 portions are mostly reusable. The UEFI-specific additions are
-called out inline.
+called out inline. Both scripts take their range from `AUDIT_RANGE`
+with the same `origin/develop...HEAD` default.
 
 ## Wave 1: Mechanical checks
 
@@ -46,7 +76,9 @@ It should perform (and exit non-zero on any failure):
   known log marker appears
 - Mechanical style checks: no raw `println!`/`eprintln!` (we have
   no host stdout in UEFI anyway — any such call is a bug), advisory
-  long-line check on Rust files in the diff vs the base branch
+  long-line check on the Rust files listed by
+  `git diff --name-only --diff-filter=d
+  "${AUDIT_RANGE:-origin/develop...HEAD}" -- '*.rs'`
 
 Exit codes:
 
@@ -74,8 +106,10 @@ questions need a sub-agent to read code:
 
 **Brief for sub-agent (only if wave 1 passes):**
 
-Check `git diff <base>...HEAD` for adherence to project conventions
-in `AGENTS.md`:
+Check
+`git diff "${AUDIT_RANGE:-origin/develop...HEAD}"`
+(the management session replaces that expression with the resolved range)
+for adherence to project conventions in `AGENTS.md`:
 
 - `no_std` discipline: no accidental `std::` imports, no allocations
   outside the documented allocator region, no floating-point use
@@ -92,6 +126,8 @@ in `AGENTS.md`:
 - Naming: feature names and message identifiers agree with the
   SPICE channel mapping table in `DESIGN.md`
 
+Begin the report with the insertions and deletions the range
+contained (`git diff --shortstat` over it) and the files you read.
 Report a short list of any violations found.  If none, say
 "Style checks passed."
 
@@ -133,7 +169,9 @@ The mechanical script already extracted TODO/FIXME comments, new
 `#[allow(dead_code)]`, `unsafe{}` blocks, and unwrap/expect lists.
 Take that report as input.
 
-Add the judgment-level review on the diff (`git diff <base>...HEAD`):
+Add the judgment-level review on the diff
+(`git diff "${AUDIT_RANGE:-origin/develop...HEAD}"`;
+the management session replaces that expression with the resolved range):
 
 - **Duplicated code:** Are there significant blocks of duplicated
   logic? Look for copy-paste patterns across scene handlers or
@@ -400,6 +438,8 @@ canonical copy lives in shakenfist/development at
     that, and to the typing and readability points, which apply
     unchanged.
 
+Begin the report with the insertions and deletions the range
+contained (`git diff --shortstat` over it) and the files you read.
 Report findings as a bullet list with file, line, and
 blocking/advisory tag.
 
@@ -412,7 +452,10 @@ blocking/advisory tag.
 
 **Brief for sub-agent:**
 
-Review the diff (`git diff <base>...HEAD`) for test coverage:
+Review the diff
+(`git diff "${AUDIT_RANGE:-origin/develop...HEAD}"`;
+the management session replaces that expression with the resolved range)
+for test coverage:
 
 - Does every new host-testable function have test coverage?
 - For target-side code (UEFI-only), is there a scripted QEMU/OVMF
@@ -517,6 +560,8 @@ the change under review and to the findings you report about it:
   in shakenfist/development.
 <!-- shared-block-end -->
 
+Begin the report with the insertions and deletions the range
+contained (`git diff --shortstat` over it) and the files you read.
 Report findings as a bullet list grouped by file.
 
 ### 2c. Documentation review
@@ -528,8 +573,9 @@ Report findings as a bullet list grouped by file.
 
 **Brief for sub-agent:**
 
-Check that documentation matches the current code state.  Read the
-diff and verify:
+Check that documentation matches the current code state.  Read
+`git diff "${AUDIT_RANGE:-origin/develop...HEAD}"` (the management
+session replaces that expression with the resolved range) and verify:
 
 <!-- shared-block: readme-discipline v2 -->
 README discipline (shared block; do not edit -- the canonical
@@ -678,6 +724,8 @@ copy lives in shakenfist/development at
   reference is genuinely not about an implementation plan.
 <!-- shared-block-end -->
 
+Begin the report with the insertions and deletions the range
+contained (`git diff --shortstat` over it) and the files you read.
 Report findings as a bullet list. "No documentation gaps found"
 is a valid answer.
 
@@ -690,8 +738,10 @@ is a valid answer.
 
 **Brief for sub-agent:**
 
-Security review of the diff (`git diff <base>...HEAD`). This
-requires careful judgment — read the actual code, not just the
+Security review of the diff
+(`git diff "${AUDIT_RANGE:-origin/develop...HEAD}"`;
+the management session replaces that expression with the resolved range).
+This requires careful judgment — read the actual code, not just the
 diff summary.
 
 Our threat model is narrower than a normal networked service:
@@ -756,6 +806,8 @@ the canonical copy lives in shakenfist/development at
     script is the same defect as one assembled from a request
     parameter.
 
+Begin the report with the insertions and deletions the range
+contained (`git diff --shortstat` over it) and the files you read.
 Report findings with severity (critical / high / medium / low /
 informational). For each finding, state the file, line, the
 vulnerability class, and a recommended fix.
@@ -764,6 +816,10 @@ vulnerability class, and a recommended fix.
 
 After all agents complete, the management session should:
 
+- [ ] Fetched, and the audit range resolved and recorded
+  (insertions/deletions noted).
+- [ ] Every reviewer was given the resolved range or a patch file,
+  and each reported totals consistent with it.
 - [ ] Wave 1 passed (build, style, QEMU/OVMF smoke).
 - [ ] Wave 2 findings reviewed.
 - [ ] Any blocking findings from 2a/2b/2c have been fixed and

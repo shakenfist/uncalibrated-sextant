@@ -76,8 +76,9 @@ It should perform (and exit non-zero on any failure):
   known log marker appears
 - Mechanical style checks: no raw `println!`/`eprintln!` (we have
   no host stdout in UEFI anyway — any such call is a bug), advisory
-  long-line check on Rust files in
-  `git diff "${AUDIT_RANGE:-origin/develop...HEAD}"`
+  long-line check on the Rust files listed by
+  `git diff --name-only --diff-filter=d
+  "${AUDIT_RANGE:-origin/develop...HEAD}" -- '*.rs'`
 
 Exit codes:
 
@@ -572,8 +573,9 @@ Report findings as a bullet list grouped by file.
 
 **Brief for sub-agent:**
 
-Check that documentation matches the current code state.  Read the
-diff and verify:
+Check that documentation matches the current code state.  Read
+`git diff "${AUDIT_RANGE:-origin/develop...HEAD}"` (the management
+session replaces that expression with the resolved range) and verify:
 
 <!-- shared-block: readme-discipline v2 -->
 README discipline (shared block; do not edit -- the canonical

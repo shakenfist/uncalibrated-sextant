@@ -415,6 +415,13 @@ canonical copy lives in shakenfist/development at
   not findings against the change.
 <!-- shared-block-end -->
 
+!!! note "In this project"
+    A token shaped like a plan label that names something in the
+    problem domain is not a plan reference. The PBM raw-bitmap magic
+    number `P4`, cited in `scripts/vendor-logo.py` and
+    `scripts/vendor-language-probes.py`, and the `P1` phosphor in
+    `DESIGN.md` are examples; so would be a function key such as `F5`.
+
 <!-- shared-block: python-version-discipline v1 -->
 Python version and typing (shared block; do not edit -- the
 canonical copy lives in shakenfist/development at

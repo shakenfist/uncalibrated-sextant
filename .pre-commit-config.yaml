@@ -74,7 +74,7 @@ repos:
         verbose: true
 
   - repo: https://github.com/shellcheck-py/shellcheck-py
-    rev: v0.11.0.1
+    rev: v0.12.0.1
     hooks:
       - id: shellcheck
         files: ^scripts/
@@ -88,7 +88,7 @@ repos:
   # lints them here, and .github/workflows/pre-commit.yml runs every
   # hook in this file, so --no-verify does not get past it.
   - repo: https://github.com/stbenjam/skillsaw
-    rev: v0.23.0
+    rev: v0.25.0
     hooks:
       - id: skillsaw
 
